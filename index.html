@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>おえかきアプリ</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #fffbe6;
+      font-family: 'Hiragino Maru Gothic ProN', 'Rounded Mplus 1c', sans-serif;
+      display: flex;
+      flex-direction: row;
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* ══ メインエリア ══════════════════════════════════════ */
+    #main {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      color: #ff7043;
+      margin-bottom: 10px;
+      letter-spacing: 0.1em;
+      flex-shrink: 0;
+    }
+
+    /* ツールバー */
+    #toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 10px 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      margin-bottom: 12px;
+      width: 100%;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* カラーパレット */
+    #colors { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
+
+    .color-btn {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      border: 4px solid transparent;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.1s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .color-btn:hover { transform: scale(1.15); }
+    .color-btn.selected { border-color: #333; transform: scale(1.2); }
+
+    /* 消しゴム */
+    #eraser-btn {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      border: 4px solid transparent;
+      background: #fff;
+      font-size: 1.5rem;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.1s, border-color 0.1s;
+    }
+    #eraser-btn:hover { transform: scale(1.15); }
+    #eraser-btn.selected { border-color: #333; transform: scale(1.2); }
+
+    /* 区切り */
+    .sep { width: 2px; height: 44px; background: #eee; border-radius: 2px; }
+
+    /* ペンの太さ */
+    #pen-sizes { display: flex; align-items: center; gap: 10px; }
+
+    .size-btn {
+      border-radius: 50%;
+      background: #555;
+      border: 3px solid transparent;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.1s;
+      flex-shrink: 0;
+    }
+    .size-btn:hover { transform: scale(1.15); }
+    .size-btn.selected { border-color: #ff7043; transform: scale(1.2); }
+
+    /* アクションボタン */
+    #actions { display: flex; gap: 8px; }
+
+    .action-btn {
+      padding: 9px 16px;
+      border-radius: 24px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+      transition: transform 0.1s;
+    }
+    .action-btn:hover  { transform: scale(1.05); }
+    .action-btn:active { transform: scale(0.97); }
+
+    #clear-btn { background: #ff7043; color: #fff; }
+    #save-btn  { background: #4caf50; color: #fff; }
+
+    /* キャンバス */
+    #canvas-wrap {
+      flex: 1 1 auto;
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+      width: 100%;
+    }
+
+    #canvas {
+      display: block;
+      background: #fff;
+      cursor: crosshair;
+      touch-action: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ══ サイドバー ════════════════════════════════════════ */
+    #sidebar {
+      width: 200px;
+      flex-shrink: 0;
+      background: #fff8e1;
+      border-left: 3px solid #ffe082;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    #sidebar-header {
+      padding: 14px 12px 10px;
+      font-size: 1rem;
+      font-weight: bold;
+      color: #f57c00;
+      border-bottom: 2px solid #ffe082;
+      flex-shrink: 0;
+      text-align: center;
+    }
+
+    #save-list {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #save-list:empty::after {
+      content: 'まだ ほぞんした\nえは ありません';
+      white-space: pre;
+      display: block;
+      text-align: center;
+      color: #bbb;
+      font-size: 0.85rem;
+      margin-top: 24px;
+      line-height: 1.8;
+    }
+
+    /* 保存アイテム */
+    .save-item {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      position: relative;
+    }
+    .save-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+    }
+    .save-item.active {
+      outline: 3px solid #ff7043;
+    }
+
+    .save-thumb {
+      width: 100%;
+      aspect-ratio: 4/3;
+      object-fit: cover;
+      display: block;
+      background: #fafafa;
+    }
+
+    .save-footer {
+      display: flex;
+      align-items: center;
+      padding: 5px 6px;
+      gap: 4px;
+    }
+
+    /* 名前（表示モード） */
+    .save-name {
+      flex: 1;
+      font-size: 0.78rem;
+      color: #555;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: text;
+    }
+
+    /* 名前（編集モード） */
+    .save-name-input {
+      flex: 1;
+      font-size: 0.78rem;
+      color: #333;
+      border: 1px solid #ffb74d;
+      border-radius: 6px;
+      padding: 2px 4px;
+      outline: none;
+      min-width: 0;
+    }
+
+    /* 削除ボタン */
+    .delete-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      color: #bbb;
+      flex-shrink: 0;
+      padding: 0 2px;
+      border-radius: 4px;
+      transition: color 0.1s;
+    }
+    .delete-btn:hover { color: #e53935; }
+
+    /* ══ トースト ═══════════════════════════════════════════ */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: rgba(0,0,0,0.72);
+      color: #fff;
+      padding: 9px 22px;
+      border-radius: 24px;
+      font-size: 0.95rem;
+      transition: transform 0.3s ease;
+      pointer-events: none;
+      z-index: 999;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- メインエリア -->
+  <div id="main">
+    <h1>🎨 おえかきアプリ</h1>
+
+    <div id="toolbar">
+      <div id="colors"></div>
+      <div class="sep"></div>
+      <button id="eraser-btn" title="けしごむ">🧹</button>
+      <div class="sep"></div>
+      <div id="pen-sizes"></div>
+      <div class="sep"></div>
+      <div id="actions">
+        <button class="action-btn" id="clear-btn">🗑 けす</button>
+        <button class="action-btn" id="save-btn">💾 ほぞん</button>
+      </div>
+    </div>
+
+    <div id="canvas-wrap">
+      <canvas id="canvas"></canvas>
+    </div>
+  </div>
+
+  <!-- サイドバー -->
+  <aside id="sidebar">
+    <div id="sidebar-header">📁 ほぞんした え</div>
+    <div id="save-list"></div>
+  </aside>
+
+  <div id="toast"></div>
+
+  <script>
+    // ─── 設定 ────────────────────────────────────────────
+    const COLORS = [
+      { name: 'あか',     hex: '#f44336' },
+      { name: 'だいだい', hex: '#ff9800' },
+      { name: 'きいろ',   hex: '#ffeb3b' },
+      { name: 'きみどり', hex: '#8bc34a' },
+      { name: 'みどり',   hex: '#4caf50' },
+      { name: 'みずいろ', hex: '#03a9f4' },
+      { name: 'あお',     hex: '#3f51b5' },
+      { name: 'むらさき', hex: '#9c27b0' },
+      { name: 'ももいろ', hex: '#e91e63' },
+      { name: 'ちゃいろ', hex: '#795548' },
+      { name: 'しろ',     hex: '#ffffff' },
+      { name: 'くろ',     hex: '#212121' },
+    ];
+
+    const SIZES = [
+      { label: 'S',  px: 4  },
+      { label: 'M',  px: 10 },
+      { label: 'L',  px: 20 },
+      { label: 'XL', px: 36 },
+    ];
+
+    const STORAGE_KEY = 'browser_illustrator_saves_v2';
+
+    // ─── 状態 ────────────────────────────────────────────
+    let currentColor  = COLORS[0].hex;
+    let currentSize   = SIZES[1].px;
+    let isEraser      = false;
+    let drawing       = false;
+    let lastX = 0, lastY = 0;
+    let activeId      = null;   // 現在編集中の保存ID
+
+    // ─── Canvas ──────────────────────────────────────────
+    const canvas = document.getElementById('canvas');
+    const ctx    = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      const wrap = document.getElementById('canvas-wrap');
+      const w = wrap.clientWidth;
+      const h = wrap.clientHeight;
+      const tmp = canvas.toDataURL();
+      canvas.width  = w;
+      canvas.height = h;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, w, h);
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0);
+      img.src = tmp;
+    }
+
+    // ─── カラーボタン生成 ─────────────────────────────────
+    const colorsEl = document.getElementById('colors');
+    COLORS.forEach(c => {
+      const btn = document.createElement('button');
+      btn.className = 'color-btn';
+      btn.style.background = c.hex;
+      btn.title = c.name;
+      if (c.hex === '#ffffff') btn.style.boxShadow = '0 2px 6px rgba(0,0,0,0.3)';
+      btn.addEventListener('click', () => {
+        currentColor = c.hex;
+        isEraser = false;
+        updateColorUI();
+      });
+      colorsEl.appendChild(btn);
+    });
+
+    function updateColorUI() {
+      document.querySelectorAll('.color-btn').forEach((btn, i) => {
+        btn.classList.toggle('selected', COLORS[i].hex === currentColor && !isEraser);
+      });
+      document.getElementById('eraser-btn').classList.toggle('selected', isEraser);
+    }
+    updateColorUI();
+
+    // ─── 消しゴム ─────────────────────────────────────────
+    document.getElementById('eraser-btn').addEventListener('click', () => {
+      isEraser = !isEraser;
+      updateColorUI();
+    });
+
+    // ─── サイズボタン生成 ─────────────────────────────────
+    const penSizesEl = document.getElementById('pen-sizes');
+    SIZES.forEach(s => {
+      const btn = document.createElement('button');
+      btn.className = 'size-btn';
+      btn.title = s.label;
+      const d = s.px * 1.4 + 12;
+      btn.style.width  = d + 'px';
+      btn.style.height = d + 'px';
+      btn.addEventListener('click', () => {
+        currentSize = s.px;
+        updateSizeUI();
+      });
+      penSizesEl.appendChild(btn);
+    });
+
+    function updateSizeUI() {
+      document.querySelectorAll('.size-btn').forEach((btn, i) => {
+        btn.classList.toggle('selected', SIZES[i].px === currentSize);
+      });
+    }
+    updateSizeUI();
+
+    // ─── 描画処理 ─────────────────────────────────────────
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const src  = e.touches ? e.touches[0] : e;
+      return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      drawing = true;
+      const { x, y } = getPos(e);
+      lastX = x; lastY = y;
+      ctx.beginPath();
+      ctx.arc(x, y, (isEraser ? currentSize * 2 : currentSize) / 2, 0, Math.PI * 2);
+      ctx.fillStyle = isEraser ? '#fff' : currentColor;
+      ctx.fill();
+    }
+
+    function draw(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      const { x, y } = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      ctx.lineTo(x, y);
+      ctx.strokeStyle = isEraser ? '#fff' : currentColor;
+      ctx.lineWidth   = isEraser ? currentSize * 2 : currentSize;
+      ctx.lineCap     = 'round';
+      ctx.lineJoin    = 'round';
+      ctx.stroke();
+      lastX = x; lastY = y;
+    }
+
+    function endDraw() { drawing = false; }
+
+    canvas.addEventListener('mousedown',  startDraw);
+    canvas.addEventListener('mousemove',  draw);
+    canvas.addEventListener('mouseup',    endDraw);
+    canvas.addEventListener('mouseleave', endDraw);
+    canvas.addEventListener('touchstart', startDraw, { passive: false });
+    canvas.addEventListener('touchmove',  draw,      { passive: false });
+    canvas.addEventListener('touchend',   endDraw);
+
+    // ─── LocalStorage ─────────────────────────────────────
+    function loadSaves() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+      catch { return []; }
+    }
+
+    function persistSaves(saves) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+    }
+
+    // ─── 日時文字列 ────────────────────────────────────────
+    function formatDate(ts) {
+      const d = new Date(ts);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    // ─── サイドバー描画 ────────────────────────────────────
+    const saveListEl = document.getElementById('save-list');
+
+    function renderSidebar() {
+      const saves = loadSaves();
+      saveListEl.innerHTML = '';
+
+      saves.forEach(item => {
+        const el = document.createElement('div');
+        el.className = 'save-item' + (item.id === activeId ? ' active' : '');
+        el.dataset.id = item.id;
+
+        // サムネイル
+        const img = document.createElement('img');
+        img.className = 'save-thumb';
+        img.src = item.dataURL;
+        img.alt = item.name;
+        img.addEventListener('click', () => loadSave(item.id));
+
+        // フッター
+        const footer = document.createElement('div');
+        footer.className = 'save-footer';
+
+        // 名前ラベル
+        const nameEl = document.createElement('span');
+        nameEl.className = 'save-name';
+        nameEl.textContent = item.name;
+        nameEl.title = 'クリックで なまえを へんこう';
+        nameEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          startRename(item.id, nameEl, footer);
+        });
+
+        // 削除ボタン
+        const delBtn = document.createElement('button');
+        delBtn.className = 'delete-btn';
+        delBtn.textContent = '✕';
+        delBtn.title = 'けす';
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteSave(item.id);
+        });
+
+        footer.appendChild(nameEl);
+        footer.appendChild(delBtn);
+        el.appendChild(img);
+        el.appendChild(footer);
+        saveListEl.appendChild(el);
+      });
+    }
+
+    // ─── 名前変更 ──────────────────────────────────────────
+    function startRename(id, nameEl, footer) {
+      const saves = loadSaves();
+      const item  = saves.find(s => s.id === id);
+      if (!item) return;
+
+      const input = document.createElement('input');
+      input.className = 'save-name-input';
+      input.value = item.name;
+
+      const delBtn = footer.querySelector('.delete-btn');
+      footer.replaceChild(input, nameEl);
+      input.focus();
+      input.select();
+
+      function commit() {
+        const newName = input.value.trim() || item.name;
+        item.name = newName;
+        persistSaves(saves);
+        renderSidebar();
+      }
+
+      input.addEventListener('blur',  commit);
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter')  { input.blur(); }
+        if (e.key === 'Escape') { input.value = item.name; input.blur(); }
+      });
+    }
+
+    // ─── ほぞん ────────────────────────────────────────────
+    document.getElementById('save-btn').addEventListener('click', () => {
+      const saves = loadSaves();
+      const now   = Date.now();
+      const entry = {
+        id:      String(now),
+        name:    formatDate(now),
+        dataURL: canvas.toDataURL(),
+        savedAt: now,
+      };
+      saves.unshift(entry);   // 新しいものを先頭に
+      persistSaves(saves);
+      activeId = entry.id;
+      renderSidebar();
+      showToast('ほぞん しました！ 💾');
+    });
+
+    // ─── よみこみ ──────────────────────────────────────────
+    function loadSave(id) {
+      const saves = loadSaves();
+      const item  = saves.find(s => s.id === id);
+      if (!item) return;
+      const img = new Image();
+      img.onload = () => {
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+      };
+      img.src = item.dataURL;
+      activeId = id;
+      renderSidebar();
+      showToast('よみこみました！ 📂');
+    }
+
+    // ─── けす ──────────────────────────────────────────────
+    function deleteSave(id) {
+      const saves = loadSaves().filter(s => s.id !== id);
+      persistSaves(saves);
+      if (activeId === id) activeId = null;
+      renderSidebar();
+      showToast('けしました');
+    }
+
+    document.getElementById('clear-btn').addEventListener('click', () => {
+      if (confirm('ぜんぶ けしますか？')) {
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        activeId = null;
+        renderSidebar();
+      }
+    });
+
+    // ─── トースト ─────────────────────────────────────────
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+    }
+
+    // ─── 初期化 ───────────────────────────────────────────
+    window.addEventListener('resize', resizeCanvas);
+    // canvas-wrap のサイズ確定後にリサイズ
+    requestAnimationFrame(() => {
+      resizeCanvas();
+      renderSidebar();
+    });
+  </script>
+</body>
+</html>
