@@ -153,6 +153,8 @@
     .action-btn:hover  { transform: scale(1.05); }
     .action-btn:active { transform: scale(0.97); }
 
+    #undo-btn     { background: #90a4ae; color: #fff; }
+    #undo-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
     #clear-btn    { background: #ff7043; color: #fff; }
     #save-btn     { background: #4caf50; color: #fff; }
     #download-btn { background: #ab47bc; color: #fff; }
@@ -364,6 +366,7 @@
       <div id="pen-sizes"></div>
       <div class="sep"></div>
       <div id="actions">
+        <button class="action-btn" id="undo-btn" disabled>↩ もどす</button>
         <button class="action-btn" id="clear-btn">🗑 けす</button>
         <button class="action-btn" id="save-btn">💾 ほぞん</button>
         <button class="action-btn" id="download-btn">📥 JPG</button>
@@ -436,7 +439,39 @@
       const img = new Image();
       img.onload = () => ctx.drawImage(img, 0, 0);
       img.src = tmp;
+      // サイズ変化で ImageData のアドレスが変わるため履歴をクリア
+      undoHistory = [];
+      updateUndoBtn();
     }
+
+    // ─── 履歴（Undo）──────────────────────────────────────
+    const MAX_HISTORY = 20;
+    let undoHistory = [];
+
+    function saveHistory() {
+      undoHistory.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+      if (undoHistory.length > MAX_HISTORY) undoHistory.shift();
+      updateUndoBtn();
+    }
+
+    function undo() {
+      if (undoHistory.length === 0) return;
+      ctx.putImageData(undoHistory.pop(), 0, 0);
+      updateUndoBtn();
+    }
+
+    function updateUndoBtn() {
+      document.getElementById('undo-btn').disabled = undoHistory.length === 0;
+    }
+
+    document.getElementById('undo-btn').addEventListener('click', undo);
+
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+        e.preventDefault();
+        undo();
+      }
+    });
 
     // ─── サイドバートグル ─────────────────────────────────
     const sidebar   = document.getElementById('sidebar');
@@ -537,6 +572,7 @@
 
     function startDraw(e) {
       e.preventDefault();
+      saveHistory(); // ストローク開始前に状態を保存
       drawing = true;
       const { x, y } = getPos(e);
       lastX = x; lastY = y;
@@ -715,6 +751,7 @@
 
     document.getElementById('clear-btn').addEventListener('click', () => {
       if (confirm('ぜんぶ けしますか？')) {
+        saveHistory(); // クリア前に状態を保存
         ctx.fillStyle = '#fff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         activeId = null;
