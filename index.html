@@ -81,11 +81,7 @@
       cursor: pointer;
       position: relative;
       overflow: hidden;
-      background: conic-gradient(
-        hsl(0,100%,50%), hsl(45,100%,50%), hsl(90,100%,50%),
-        hsl(135,100%,50%), hsl(180,100%,50%), hsl(225,100%,50%),
-        hsl(270,100%,50%), hsl(315,100%,50%), hsl(360,100%,50%)
-      );
+      background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="%23ccc"/><rect x="0" y="0" width="10" height="10" fill="%23f44336"/><rect x="11" y="0" width="10" height="10" fill="%23ff9800"/><rect x="22" y="0" width="10" height="10" fill="%23ffeb3b"/><rect x="0" y="11" width="10" height="10" fill="%234caf50"/><rect x="11" y="11" width="10" height="10" fill="%2303a9f4"/><rect x="22" y="11" width="10" height="10" fill="%233f51b5"/><rect x="0" y="22" width="10" height="10" fill="%239c27b0"/><rect x="11" y="22" width="10" height="10" fill="%23ffffff"/><rect x="22" y="22" width="10" height="10" fill="%23212121"/></svg>') center/cover;
       box-shadow: 0 2px 6px rgba(0,0,0,0.2);
       transition: transform 0.1s, outline-color 0.1s;
       outline: 3px solid transparent;
@@ -118,6 +114,26 @@
     }
     #eraser-btn:hover { transform: scale(1.15); }
     #eraser-btn.selected { border-color: #333; transform: scale(1.2); }
+
+    /* 虹ペン */
+    #rainbow-btn {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      flex-shrink: 0;
+      background: conic-gradient(
+        hsl(0,100%,50%), hsl(45,100%,50%), hsl(90,100%,50%),
+        hsl(135,100%,50%), hsl(180,100%,50%), hsl(225,100%,50%),
+        hsl(270,100%,50%), hsl(315,100%,50%), hsl(360,100%,50%)
+      );
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      transition: transform 0.1s, outline-color 0.1s;
+      outline: 3px solid transparent;
+      outline-offset: 2px;
+    }
+    #rainbow-btn:hover { transform: scale(1.15); }
+    #rainbow-btn.selected { outline-color: #333; transform: scale(1.2); }
 
     /* 区切り */
     .sep { width: 2px; height: 36px; background: #eee; border-radius: 2px; flex-shrink: 0; }
@@ -341,7 +357,7 @@
 
       #colors { gap: 2px; }
       #eraser-btn { width: 26px; height: 26px; border-width: 2px; font-size: 0.9rem; }
-      .sep { height: 26px; }
+      #rainbow-btn { width: 26px; height: 26px; }
       #sidebar-toggle { width: 28px; height: 28px; font-size: 0.95rem; border-width: 2px; }
 
       .action-btn { padding: 5px 9px; font-size: 0.78rem; }
@@ -360,8 +376,8 @@
           <input type="color" id="custom-color-input" value="#ff7043">
         </label>
       </div>
-      <div class="sep"></div>
       <button id="eraser-btn" title="けしごむ">🧹</button>
+      <button id="rainbow-btn" title="にじいろ"></button>
       <div class="sep"></div>
       <div id="pen-sizes"></div>
       <div class="sep"></div>
@@ -419,6 +435,8 @@
     let currentColor = COLORS[0].hex;
     let currentSize  = SIZES[1].px;
     let isEraser     = false;
+    let isRainbow    = false;
+    let rainbowHue   = 0;
     let drawing      = false;
     let lastX = 0, lastY = 0;
     let activeId     = null;
@@ -503,6 +521,7 @@
       btn.addEventListener('click', () => {
         currentColor = c.hex;
         isEraser = false;
+        isRainbow = false;
         updateColorUI();
       });
       colorsEl.appendChild(btn);
@@ -511,10 +530,11 @@
     function updateColorUI() {
       const isPreset = COLORS.some(c => c.hex === currentColor);
       document.querySelectorAll('.color-btn').forEach((btn, i) => {
-        btn.classList.toggle('selected', COLORS[i].hex === currentColor && !isEraser);
+        btn.classList.toggle('selected', COLORS[i].hex === currentColor && !isEraser && !isRainbow);
       });
-      document.getElementById('custom-color-btn').classList.toggle('selected', !isPreset && !isEraser);
+      document.getElementById('custom-color-btn').classList.toggle('selected', !isPreset && !isEraser && !isRainbow);
       document.getElementById('eraser-btn').classList.toggle('selected', isEraser);
+      document.getElementById('rainbow-btn').classList.toggle('selected', isRainbow);
     }
     updateColorUI();
 
@@ -525,6 +545,7 @@
     customColorInput.addEventListener('input', () => {
       currentColor = customColorInput.value;
       isEraser = false;
+      isRainbow = false;
       updateColorUI();
     });
 
@@ -532,11 +553,19 @@
       // すでに選択中ならピッカーを開く、未選択なら色を適用
       currentColor = customColorInput.value;
       isEraser = false;
+      isRainbow = false;
       updateColorUI();
     });
 
     document.getElementById('eraser-btn').addEventListener('click', () => {
       isEraser = !isEraser;
+      if (isEraser) isRainbow = false;
+      updateColorUI();
+    });
+
+    document.getElementById('rainbow-btn').addEventListener('click', () => {
+      isRainbow = !isRainbow;
+      if (isRainbow) isEraser = false;
       updateColorUI();
     });
 
@@ -570,6 +599,15 @@
       return { x: src.clientX - rect.left, y: src.clientY - rect.top };
     }
 
+    function penColor() {
+      if (isEraser) return '#fff';
+      if (isRainbow) {
+        rainbowHue = (rainbowHue + 1.5) % 360;
+        return `hsl(${rainbowHue}, 100%, 50%)`;
+      }
+      return currentColor;
+    }
+
     function startDraw(e) {
       e.preventDefault();
       saveHistory(); // ストローク開始前に状態を保存
@@ -578,7 +616,7 @@
       lastX = x; lastY = y;
       ctx.beginPath();
       ctx.arc(x, y, (isEraser ? currentSize * 2 : currentSize) / 2, 0, Math.PI * 2);
-      ctx.fillStyle = isEraser ? '#fff' : currentColor;
+      ctx.fillStyle = penColor();
       ctx.fill();
     }
 
@@ -589,7 +627,7 @@
       ctx.beginPath();
       ctx.moveTo(lastX, lastY);
       ctx.lineTo(x, y);
-      ctx.strokeStyle = isEraser ? '#fff' : currentColor;
+      ctx.strokeStyle = penColor();
       ctx.lineWidth   = isEraser ? currentSize * 2 : currentSize;
       ctx.lineCap     = 'round';
       ctx.lineJoin    = 'round';
