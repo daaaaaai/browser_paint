@@ -13,7 +13,7 @@
       font-family: 'Hiragino Maru Gothic ProN', 'Rounded Mplus 1c', sans-serif;
       display: flex;
       flex-direction: row;
-      height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       user-select: none;
     }
@@ -24,15 +24,15 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 12px;
+      padding: 8px;
       overflow: hidden;
       min-width: 0;
     }
 
     h1 {
-      font-size: 1.8rem;
+      font-size: 1.4rem;
       color: #ff7043;
-      margin-bottom: 10px;
+      margin-bottom: 6px;
       letter-spacing: 0.1em;
       flex-shrink: 0;
     }
@@ -42,24 +42,27 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
       background: #fff;
-      border-radius: 20px;
-      padding: 10px 16px;
+      border-radius: 16px;
+      padding: 7px 12px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.12);
-      margin-bottom: 12px;
+      margin-bottom: 8px;
       width: 100%;
       justify-content: center;
       flex-shrink: 0;
     }
 
     /* カラーパレット */
-    #colors { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
+    #colors { display: flex; flex-wrap: nowrap; gap: 3px; width: 100%; justify-content: center; }
 
     .color-btn {
-      width: 44px; height: 44px;
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: 32px;
+      aspect-ratio: 1;
       border-radius: 50%;
-      border: 4px solid transparent;
+      border: 2px solid transparent;
       cursor: pointer;
       transition: transform 0.1s, border-color 0.1s;
       box-shadow: 0 2px 6px rgba(0,0,0,0.2);
@@ -67,26 +70,60 @@
     .color-btn:hover { transform: scale(1.15); }
     .color-btn.selected { border-color: #333; transform: scale(1.2); }
 
+    /* カスタムカラーピッカー */
+    .custom-color-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: 32px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      background: conic-gradient(
+        hsl(0,100%,50%), hsl(45,100%,50%), hsl(90,100%,50%),
+        hsl(135,100%,50%), hsl(180,100%,50%), hsl(225,100%,50%),
+        hsl(270,100%,50%), hsl(315,100%,50%), hsl(360,100%,50%)
+      );
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      transition: transform 0.1s, outline-color 0.1s;
+      outline: 3px solid transparent;
+      outline-offset: 1px;
+    }
+    .custom-color-btn:hover { transform: scale(1.15); }
+    .custom-color-btn.selected { outline-color: #333; transform: scale(1.2); }
+    .custom-color-btn input[type="color"] {
+      opacity: 0;
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      cursor: pointer;
+      border: none;
+      padding: 0;
+    }
+
     /* 消しゴム */
     #eraser-btn {
-      width: 44px; height: 44px;
+      width: 36px; height: 36px;
       border-radius: 50%;
-      border: 4px solid transparent;
+      border: 3px solid transparent;
       background: #fff;
-      font-size: 1.5rem;
+      font-size: 1.2rem;
       cursor: pointer;
       box-shadow: 0 2px 6px rgba(0,0,0,0.2);
       display: flex; align-items: center; justify-content: center;
       transition: transform 0.1s, border-color 0.1s;
+      flex-shrink: 0;
     }
     #eraser-btn:hover { transform: scale(1.15); }
     #eraser-btn.selected { border-color: #333; transform: scale(1.2); }
 
     /* 区切り */
-    .sep { width: 2px; height: 44px; background: #eee; border-radius: 2px; }
+    .sep { width: 2px; height: 36px; background: #eee; border-radius: 2px; flex-shrink: 0; }
 
     /* ペンの太さ */
-    #pen-sizes { display: flex; align-items: center; gap: 10px; }
+    #pen-sizes { display: flex; align-items: center; gap: 8px; }
 
     .size-btn {
       border-radius: 50%;
@@ -100,17 +137,18 @@
     .size-btn.selected { border-color: #ff7043; transform: scale(1.2); }
 
     /* アクションボタン */
-    #actions { display: flex; gap: 8px; }
+    #actions { display: flex; gap: 6px; align-items: center; }
 
     .action-btn {
-      padding: 9px 16px;
-      border-radius: 24px;
+      padding: 7px 12px;
+      border-radius: 20px;
       border: none;
-      font-size: 0.95rem;
+      font-size: 0.85rem;
       font-weight: bold;
       cursor: pointer;
       box-shadow: 0 3px 8px rgba(0,0,0,0.15);
       transition: transform 0.1s;
+      white-space: nowrap;
     }
     .action-btn:hover  { transform: scale(1.05); }
     .action-btn:active { transform: scale(0.97); }
@@ -118,6 +156,22 @@
     #clear-btn    { background: #ff7043; color: #fff; }
     #save-btn     { background: #4caf50; color: #fff; }
     #download-btn { background: #ab47bc; color: #fff; }
+
+    /* サイドバートグルボタン */
+    #sidebar-toggle {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: 3px solid #ffe082;
+      background: #fff8e1;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      transition: transform 0.1s, background 0.15s;
+      flex-shrink: 0;
+    }
+    #sidebar-toggle:hover { background: #fff3cd; transform: scale(1.1); }
+    #sidebar-toggle.open  { background: #ffe082; border-color: #f9a825; }
 
     /* キャンバス */
     #canvas-wrap {
@@ -146,7 +200,22 @@
       border-left: 3px solid #ffe082;
       display: flex;
       flex-direction: column;
-      height: 100vh;
+      height: 100dvh;
+      transition: width 0.25s ease;
+      overflow: hidden;
+    }
+
+    #sidebar.closed {
+      width: 0;
+      border-left-width: 0;
+    }
+
+    #sidebar-inner {
+      width: 200px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      flex-shrink: 0;
     }
 
     #sidebar-header {
@@ -193,9 +262,7 @@
       transform: translateY(-2px);
       box-shadow: 0 4px 14px rgba(0,0,0,0.18);
     }
-    .save-item.active {
-      outline: 3px solid #ff7043;
-    }
+    .save-item.active { outline: 3px solid #ff7043; }
 
     .save-thumb {
       width: 100%;
@@ -212,7 +279,6 @@
       gap: 4px;
     }
 
-    /* 名前（表示モード） */
     .save-name {
       flex: 1;
       font-size: 0.78rem;
@@ -223,7 +289,6 @@
       cursor: text;
     }
 
-    /* 名前（編集モード） */
     .save-name-input {
       flex: 1;
       font-size: 0.78rem;
@@ -235,7 +300,6 @@
       min-width: 0;
     }
 
-    /* 削除ボタン */
     .delete-btn {
       background: none;
       border: none;
@@ -266,6 +330,20 @@
       z-index: 999;
     }
     #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ══ モバイル ═══════════════════════════════════════════ */
+    @media (max-width: 500px) {
+      h1 { font-size: 1.1rem; margin-bottom: 4px; }
+
+      #toolbar { padding: 5px 8px; gap: 4px; border-radius: 12px; margin-bottom: 6px; }
+
+      #colors { gap: 2px; }
+      #eraser-btn { width: 26px; height: 26px; border-width: 2px; font-size: 0.9rem; }
+      .sep { height: 26px; }
+      #sidebar-toggle { width: 28px; height: 28px; font-size: 0.95rem; border-width: 2px; }
+
+      .action-btn { padding: 5px 9px; font-size: 0.78rem; }
+    }
   </style>
 </head>
 <body>
@@ -275,7 +353,11 @@
     <h1>🎨 おえかきアプリ</h1>
 
     <div id="toolbar">
-      <div id="colors"></div>
+      <div id="colors">
+        <label class="custom-color-btn" id="custom-color-btn" title="じゆうな いろ">
+          <input type="color" id="custom-color-input" value="#ff7043">
+        </label>
+      </div>
       <div class="sep"></div>
       <button id="eraser-btn" title="けしごむ">🧹</button>
       <div class="sep"></div>
@@ -285,6 +367,7 @@
         <button class="action-btn" id="clear-btn">🗑 けす</button>
         <button class="action-btn" id="save-btn">💾 ほぞん</button>
         <button class="action-btn" id="download-btn">📥 JPG</button>
+        <button id="sidebar-toggle" title="ほぞんした え">📁</button>
       </div>
     </div>
 
@@ -295,8 +378,10 @@
 
   <!-- サイドバー -->
   <aside id="sidebar">
-    <div id="sidebar-header">📁 ほぞんした え</div>
-    <div id="save-list"></div>
+    <div id="sidebar-inner">
+      <div id="sidebar-header" style="cursor:pointer;" title="とじる">📁 ほぞんした え</div>
+      <div id="save-list"></div>
+    </div>
   </aside>
 
   <div id="toast"></div>
@@ -328,12 +413,12 @@
     const STORAGE_KEY = 'browser_illustrator_saves_v2';
 
     // ─── 状態 ────────────────────────────────────────────
-    let currentColor  = COLORS[0].hex;
-    let currentSize   = SIZES[1].px;
-    let isEraser      = false;
-    let drawing       = false;
+    let currentColor = COLORS[0].hex;
+    let currentSize  = SIZES[1].px;
+    let isEraser     = false;
+    let drawing      = false;
     let lastX = 0, lastY = 0;
-    let activeId      = null;   // 現在編集中の保存ID
+    let activeId     = null;
 
     // ─── Canvas ──────────────────────────────────────────
     const canvas = document.getElementById('canvas');
@@ -353,6 +438,25 @@
       img.src = tmp;
     }
 
+    // ─── サイドバートグル ─────────────────────────────────
+    const sidebar   = document.getElementById('sidebar');
+    const toggleBtn = document.getElementById('sidebar-toggle');
+    const isMobile  = () => window.innerWidth <= 500;
+
+    function setSidebar(open) {
+      sidebar.classList.toggle('closed', !open);
+      toggleBtn.classList.toggle('open', open);
+      setTimeout(resizeCanvas, 260);
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      setSidebar(sidebar.classList.contains('closed'));
+    });
+
+    document.getElementById('sidebar-header').addEventListener('click', () => {
+      setSidebar(false);
+    });
+
     // ─── カラーボタン生成 ─────────────────────────────────
     const colorsEl = document.getElementById('colors');
     COLORS.forEach(c => {
@@ -370,14 +474,32 @@
     });
 
     function updateColorUI() {
+      const isPreset = COLORS.some(c => c.hex === currentColor);
       document.querySelectorAll('.color-btn').forEach((btn, i) => {
         btn.classList.toggle('selected', COLORS[i].hex === currentColor && !isEraser);
       });
+      document.getElementById('custom-color-btn').classList.toggle('selected', !isPreset && !isEraser);
       document.getElementById('eraser-btn').classList.toggle('selected', isEraser);
     }
     updateColorUI();
 
-    // ─── 消しゴム ─────────────────────────────────────────
+    // ─── カスタムカラー ────────────────────────────────────
+    const customColorBtn   = document.getElementById('custom-color-btn');
+    const customColorInput = document.getElementById('custom-color-input');
+
+    customColorInput.addEventListener('input', () => {
+      currentColor = customColorInput.value;
+      isEraser = false;
+      updateColorUI();
+    });
+
+    customColorBtn.addEventListener('click', () => {
+      // すでに選択中ならピッカーを開く、未選択なら色を適用
+      currentColor = customColorInput.value;
+      isEraser = false;
+      updateColorUI();
+    });
+
     document.getElementById('eraser-btn').addEventListener('click', () => {
       isEraser = !isEraser;
       updateColorUI();
@@ -459,7 +581,6 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
     }
 
-    // ─── 日時文字列 ────────────────────────────────────────
     function formatDate(ts) {
       const d = new Date(ts);
       const pad = n => String(n).padStart(2, '0');
@@ -478,18 +599,15 @@
         el.className = 'save-item' + (item.id === activeId ? ' active' : '');
         el.dataset.id = item.id;
 
-        // サムネイル
         const img = document.createElement('img');
         img.className = 'save-thumb';
         img.src = item.dataURL;
         img.alt = item.name;
         img.addEventListener('click', () => loadSave(item.id));
 
-        // フッター
         const footer = document.createElement('div');
         footer.className = 'save-footer';
 
-        // 名前ラベル
         const nameEl = document.createElement('span');
         nameEl.className = 'save-name';
         nameEl.textContent = item.name;
@@ -499,7 +617,6 @@
           startRename(item.id, nameEl, footer);
         });
 
-        // 削除ボタン
         const delBtn = document.createElement('button');
         delBtn.className = 'delete-btn';
         delBtn.textContent = '✕';
@@ -517,7 +634,6 @@
       });
     }
 
-    // ─── 名前変更 ──────────────────────────────────────────
     function startRename(id, nameEl, footer) {
       const saves = loadSaves();
       const item  = saves.find(s => s.id === id);
@@ -526,27 +642,23 @@
       const input = document.createElement('input');
       input.className = 'save-name-input';
       input.value = item.name;
-
-      const delBtn = footer.querySelector('.delete-btn');
       footer.replaceChild(input, nameEl);
       input.focus();
       input.select();
 
       function commit() {
-        const newName = input.value.trim() || item.name;
-        item.name = newName;
+        item.name = input.value.trim() || item.name;
         persistSaves(saves);
         renderSidebar();
       }
 
-      input.addEventListener('blur',  commit);
+      input.addEventListener('blur', commit);
       input.addEventListener('keydown', e => {
         if (e.key === 'Enter')  { input.blur(); }
         if (e.key === 'Escape') { input.value = item.name; input.blur(); }
       });
     }
 
-    // ─── ほぞん ────────────────────────────────────────────
     document.getElementById('save-btn').addEventListener('click', () => {
       const saves = loadSaves();
       const now   = Date.now();
@@ -556,14 +668,15 @@
         dataURL: canvas.toDataURL(),
         savedAt: now,
       };
-      saves.unshift(entry);   // 新しいものを先頭に
+      saves.unshift(entry);
       persistSaves(saves);
       activeId = entry.id;
       renderSidebar();
+      // モバイルでは保存時にサイドバーを開く
+      if (isMobile()) setSidebar(true);
       showToast('ほぞん しました！ 💾');
     });
 
-    // ─── よみこみ ──────────────────────────────────────────
     function loadSave(id) {
       const saves = loadSaves();
       const item  = saves.find(s => s.id === id);
@@ -577,10 +690,11 @@
       img.src = item.dataURL;
       activeId = id;
       renderSidebar();
+      // モバイルでは読み込み後にサイドバーを閉じて描画に戻る
+      if (isMobile()) setSidebar(false);
       showToast('よみこみました！ 📂');
     }
 
-    // ─── けす ──────────────────────────────────────────────
     function deleteSave(id) {
       const saves = loadSaves().filter(s => s.id !== id);
       persistSaves(saves);
@@ -620,8 +734,8 @@
 
     // ─── 初期化 ───────────────────────────────────────────
     window.addEventListener('resize', resizeCanvas);
-    // canvas-wrap のサイズ確定後にリサイズ
     requestAnimationFrame(() => {
+      setSidebar(!isMobile());
       resizeCanvas();
       renderSidebar();
     });
