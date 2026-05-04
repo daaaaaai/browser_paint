@@ -332,6 +332,45 @@
     }
     .delete-btn:hover { color: #e53935; }
 
+    /* サイドバーフッター */
+    #sidebar-footer {
+      padding: 8px;
+      border-top: 2px solid #ffe082;
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer-btn {
+      flex: 1;
+      padding: 7px 4px;
+      border-radius: 12px;
+      border: none;
+      font-size: 0.78rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.1s;
+      white-space: nowrap;
+    }
+    .sidebar-footer-btn:hover  { transform: scale(1.04); }
+    .sidebar-footer-btn:active { transform: scale(0.97); }
+    .sidebar-footer-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+
+    #bulk-mode-btn       { background: #fff3e0; color: #e65100; }
+    #bulk-mode-btn.active { background: #ffe082; border: 2px solid #f9a825; }
+    #delete-all-btn      { background: #ffebee; color: #c62828; }
+
+    /* 選択モード */
+    .item-checkbox {
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+      accent-color: #ff7043;
+      flex-shrink: 0;
+    }
+
+    .save-item.checked { outline: 3px solid #ff7043; }
+
     /* ══ トースト ═══════════════════════════════════════════ */
     #toast {
       position: fixed;
@@ -483,6 +522,10 @@
     <div id="sidebar-inner">
       <div id="sidebar-header" style="cursor:pointer;" title="とじる">📁 ほぞんした え</div>
       <div id="save-list"></div>
+      <div id="sidebar-footer">
+        <button class="sidebar-footer-btn" id="bulk-mode-btn">☑ えらぶ</button>
+        <button class="sidebar-footer-btn" id="delete-all-btn" disabled>🗑 全部けす</button>
+      </div>
     </div>
   </aside>
 
@@ -564,7 +607,10 @@
     let rainbowHue   = 0;
     let drawing      = false;
     let lastX = 0, lastY = 0;
-    let activeId     = null;
+    let activeId        = null;
+    let canvasReady     = false;
+    let selectMode   = false;
+    let selectedIds  = new Set();
 
     // ─── Canvas ──────────────────────────────────────────
     const canvas = document.getElementById('canvas');
@@ -574,17 +620,33 @@
       const wrap = document.getElementById('canvas-wrap');
       const w = wrap.clientWidth;
       const h = wrap.clientHeight;
-      const tmp = canvas.toDataURL();
-      canvas.width  = w;
-      canvas.height = h;
+      if (!w || !h) return;
+
+      // バッファは広がる方向にしか変えない（縮小しない）
+      const newW = canvasReady ? Math.max(canvas.width, w) : w;
+      const newH = canvasReady ? Math.max(canvas.height, h) : h;
+
+      if (canvasReady && newW === canvas.width && newH === canvas.height) return;
+
+      const tmp = canvasReady ? canvas.toDataURL() : null;
+      canvas.width  = newW;
+      canvas.height = newH;
       ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, w, h);
-      const img = new Image();
-      img.onload = () => ctx.drawImage(img, 0, 0);
-      img.src = tmp;
-      // サイズ変化で ImageData のアドレスが変わるため履歴をクリア
+      ctx.fillRect(0, 0, newW, newH);
+      if (tmp) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0);
+        img.src = tmp;
+      }
+      canvasReady = true;
       undoHistory = [];
       updateUndoBtn();
+    }
+
+    // CSS表示サイズとバッファサイズの比（座標・ペン幅の補正に使う）
+    function drawScale() {
+      const rect = canvas.getBoundingClientRect();
+      return rect.width > 0 ? canvas.width / rect.width : 1;
     }
 
     // ─── 履歴（Undo）──────────────────────────────────────
@@ -721,7 +783,8 @@
     function getPos(e) {
       const rect = canvas.getBoundingClientRect();
       const src  = e.touches ? e.touches[0] : e;
-      return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+      const s    = drawScale();
+      return { x: (src.clientX - rect.left) * s, y: (src.clientY - rect.top) * s };
     }
 
     function penColor() {
@@ -735,12 +798,13 @@
 
     function startDraw(e) {
       e.preventDefault();
-      saveHistory(); // ストローク開始前に状態を保存
+      saveHistory();
       drawing = true;
       const { x, y } = getPos(e);
       lastX = x; lastY = y;
+      const s = drawScale();
       ctx.beginPath();
-      ctx.arc(x, y, (isEraser ? currentSize * 2 : currentSize) / 2, 0, Math.PI * 2);
+      ctx.arc(x, y, (isEraser ? currentSize * 2 : currentSize) / 2 * s, 0, Math.PI * 2);
       ctx.fillStyle = penColor();
       ctx.fill();
     }
@@ -753,7 +817,7 @@
       ctx.moveTo(lastX, lastY);
       ctx.lineTo(x, y);
       ctx.strokeStyle = penColor();
-      ctx.lineWidth   = isEraser ? currentSize * 2 : currentSize;
+      ctx.lineWidth   = (isEraser ? currentSize * 2 : currentSize) * drawScale();
       ctx.lineCap     = 'round';
       ctx.lineJoin    = 'round';
       ctx.stroke();
@@ -794,32 +858,53 @@
       saveListEl.innerHTML = '';
 
       saves.forEach(item => {
+        const checked = selectedIds.has(item.id);
         const el = document.createElement('div');
-        el.className = 'save-item' + (item.id === activeId ? ' active' : '');
+        el.className = 'save-item'
+          + (item.id === activeId && !selectMode ? ' active' : '')
+          + (checked ? ' checked' : '');
         el.dataset.id = item.id;
 
         const img = document.createElement('img');
         img.className = 'save-thumb';
         img.src = item.dataURL;
         img.alt = item.name;
-        img.addEventListener('click', () => loadSave(item.id));
+        img.addEventListener('click', () => {
+          if (selectMode) {
+            toggleSelect(item.id);
+          } else {
+            loadSave(item.id);
+          }
+        });
 
         const footer = document.createElement('div');
         footer.className = 'save-footer';
+
+        if (selectMode) {
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.className = 'item-checkbox';
+          cb.checked = checked;
+          cb.addEventListener('change', () => toggleSelect(item.id));
+          footer.appendChild(cb);
+        }
 
         const nameEl = document.createElement('span');
         nameEl.className = 'save-name';
         nameEl.textContent = item.name;
         nameEl.title = 'クリックで なまえを へんこう';
-        nameEl.addEventListener('click', (e) => {
-          e.stopPropagation();
-          startRename(item.id, nameEl, footer);
-        });
+        if (!selectMode) {
+          nameEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            startRename(item.id, nameEl, footer);
+          });
+        }
 
         const delBtn = document.createElement('button');
         delBtn.className = 'delete-btn';
         delBtn.textContent = '✕';
         delBtn.title = 'けす';
+        delBtn.style.display = selectMode ? 'none' : '';
         delBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           deleteSave(item.id);
@@ -831,6 +916,35 @@
         el.appendChild(footer);
         saveListEl.appendChild(el);
       });
+
+      updateSidebarFooter(saves.length);
+    }
+
+    function updateSidebarFooter(count) {
+      const bulkBtn      = document.getElementById('bulk-mode-btn');
+      const deleteAllBtn = document.getElementById('delete-all-btn');
+
+      deleteAllBtn.disabled = count === 0;
+
+      if (selectMode) {
+        const n = selectedIds.size;
+        bulkBtn.textContent = n > 0 ? `🗑 ${n}件けす` : 'やめる';
+        bulkBtn.classList.add('active');
+        deleteAllBtn.style.display = 'none';
+      } else {
+        bulkBtn.textContent = '☑ えらぶ';
+        bulkBtn.classList.remove('active');
+        deleteAllBtn.style.display = '';
+      }
+    }
+
+    function toggleSelect(id) {
+      if (selectedIds.has(id)) {
+        selectedIds.delete(id);
+      } else {
+        selectedIds.add(id);
+      }
+      renderSidebar();
     }
 
     function startRename(id, nameEl, footer) {
@@ -901,6 +1015,41 @@
       renderSidebar();
       showToast('けしました');
     }
+
+    function deleteSelected() {
+      if (selectedIds.size === 0) return;
+      const saves = loadSaves().filter(s => !selectedIds.has(s.id));
+      if (activeId && selectedIds.has(activeId)) activeId = null;
+      selectedIds.clear();
+      persistSaves(saves);
+      selectMode = false;
+      renderSidebar();
+      showToast('えらんだ えを けしました');
+    }
+
+    function deleteAll() {
+      const saves = loadSaves();
+      if (saves.length === 0) return;
+      if (!confirm(`ほぞんした え ${saves.length}まいを ぜんぶ けしますか？`)) return;
+      persistSaves([]);
+      activeId = null;
+      selectedIds.clear();
+      selectMode = false;
+      renderSidebar();
+      showToast('ぜんぶ けしました');
+    }
+
+    document.getElementById('bulk-mode-btn').addEventListener('click', () => {
+      if (selectMode && selectedIds.size > 0) {
+        deleteSelected();
+      } else {
+        selectMode = !selectMode;
+        if (!selectMode) selectedIds.clear();
+        renderSidebar();
+      }
+    });
+
+    document.getElementById('delete-all-btn').addEventListener('click', deleteAll);
 
     document.getElementById('download-btn').addEventListener('click', () => {
       const now  = new Date();
