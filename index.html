@@ -70,6 +70,7 @@
     }
     .color-btn:hover { transform: scale(1.15); }
     .color-btn.selected { border-color: #333; transform: scale(1.2); }
+    .color-btn.recent { border-radius: 10px; }   /* さいきん つくった色。四角で見分ける */
 
     /* いろを つくる ボタン（まんなかに、いま つくっている色が出る） */
     #palette-btn {
@@ -522,7 +523,8 @@
 
       #toolbar { padding: 5px 8px; gap: 4px; border-radius: 12px; margin-bottom: 6px; }
 
-      #colors { gap: 5px; max-width: 290px; margin: 0 20px; }
+      #colors { gap: 4px; padding: 0 max(0px, calc((100% - 342px) / 2)); }   /* 9個ずつ2段 */
+      #colors > * { width: 34px; height: 34px; }
       .sep { display: none; }
       .zoom-btn { padding: 0 8px; min-width: 44px; }
       .action-btn { padding: 8px 9px; font-size: 0.78rem; }
@@ -629,7 +631,7 @@
         <dd>12色から選べます。</dd>
         <hr>
         <dt>いろを つくる</dt>
-        <dd>虹の輪のボタンで開きます。見本から選ぶか、「いろ」「あかるさ」「あざやかさ」を動かして色を作ります。「のこす」で、作った色を10色まで残せます。「えから とる」は、絵の中の色と同じ色にします。</dd>
+        <dd>虹の輪のボタンで開きます。見本から選ぶか、「いろ」「あかるさ」「あざやかさ」を動かして色を作ります。「のこす」で、作った色を10色まで残せます。「えから とる」は、絵の中の色と同じ色にします。最近作った色は、四角いボタンで4つまで並びます。</dd>
         <hr>
         <dt>🔍 おおきく</dt>
         <dd>2本指を広げるか、🔍＋ で拡大します。拡大して描くと、同じペンでも細かく描けます。動かすときは2本指か「✋ うごかす」。「ぜんたい」で元の大きさに戻ります。</dd>
@@ -694,6 +696,8 @@
     const STORAGE_KEY = 'browser_illustrator_saves_v2';   // 前の版の保存先（読み込み元）
     const MY_COLORS_KEY = 'browser_paint_my_colors';
     const MY_COLORS_MAX = 10;
+    const RECENT_KEY = 'browser_paint_recent_colors';
+    const RECENT_MAX = 4;
     const PAPER_LONG = 2048;   // 紙の長い辺のドット数。拡大しても粗くならないように、画面より細かくする
     const MAX_ZOOM = 8;
 
@@ -844,11 +848,14 @@
     // ─── 色 ───────────────────────────────────────────────
     const colorsEl = document.getElementById('colors');
     const myEl     = document.getElementById('my-colors');
-    let myColors = [];
-    try {
-      const v = JSON.parse(localStorage.getItem(MY_COLORS_KEY));
-      if (Array.isArray(v)) myColors = v.filter(c => /^#[0-9a-f]{6}$/.test(c)).slice(0, MY_COLORS_MAX);
-    } catch {}
+    function loadColors(key, max) {
+      try {
+        const v = JSON.parse(localStorage.getItem(key));
+        return Array.isArray(v) ? v.filter(c => /^#[0-9a-f]{6}$/.test(c)).slice(0, max) : [];
+      } catch { return []; }
+    }
+    let myColors = loadColors(MY_COLORS_KEY, MY_COLORS_MAX);
+    let recent   = loadColors(RECENT_KEY, RECENT_MAX);
 
     function setColor(hex) {
       currentColor = hex;
@@ -870,12 +877,25 @@
     COLORS.forEach(c => colorsEl.appendChild(colorButton(c.hex, c.name)));
 
     function renderMyColors() {
-      colorsEl.querySelectorAll('.mine').forEach(b => b.remove());
+      colorsEl.querySelectorAll('.mine, .recent').forEach(b => b.remove());
       myEl.replaceChildren(...myColors.map(c => colorButton(c, 'じぶんの いろ')));
       if (!myColors.length) myEl.textContent = 'つくった いろを「＋ のこす」と、ここに ならびます';
       myColors.forEach(c => colorsEl.appendChild(colorButton(c, 'じぶんの いろ', 'color-btn mine')));
-      try { localStorage.setItem(MY_COLORS_KEY, JSON.stringify(myColors)); } catch {}
+      recent = recent.filter(c => !myColors.includes(c));
+      recent.forEach(c => colorsEl.appendChild(colorButton(c, 'さいきんの いろ', 'color-btn recent')));
+      try {
+        localStorage.setItem(MY_COLORS_KEY, JSON.stringify(myColors));
+        localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
+      } catch {}
       updateColorUI();
+    }
+
+    // つくった色・絵から取った色を、新しい順に覚える。いつも並んでいる色は入れない。
+    // 使い直しても並びは変えない（場所が動くと、子どもが見失うため）
+    function remember() {
+      if (isEraser || isRainbow || [...COLORS.map(c => c.hex), ...myColors, ...recent].includes(currentColor)) return;
+      recent = [currentColor, ...recent].slice(0, RECENT_MAX);
+      renderMyColors();
     }
 
     // ─── いろを つくる ────────────────────────────────────
@@ -921,7 +941,7 @@
       document.querySelectorAll('[data-hex]').forEach(b => b.classList.toggle('selected', using && b.dataset.hex === currentColor));
       const inRow = COLORS.some(c => c.hex === currentColor) || myColors.includes(currentColor);
       const btn = document.getElementById('palette-btn');
-      btn.classList.toggle('selected', using && !inRow);
+      btn.classList.toggle('selected', using && !inRow && !recent.includes(currentColor));
       btn.style.setProperty('--c', currentColor);
       document.getElementById('eraser-btn').classList.toggle('selected', isEraser);
       document.getElementById('rainbow-btn').classList.toggle('selected', isRainbow);
@@ -943,6 +963,7 @@
 
     function showPalette(open) {
       if (open) { isPicking = false; updateColorUI(); applyView(); }
+      else if (!paletteEl.hidden) remember();
       paletteEl.hidden = !open;
     }
     document.getElementById('palette-btn').addEventListener('click', () => {
@@ -1063,6 +1084,7 @@
       const d = ctx.getImageData(c(p.x, canvas.width), c(p.y, canvas.height), 1, 1).data;
       isPicking = false;
       setColor('#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join(''));
+      remember();
       applyView();
       showToast('この いろに したよ 💧');
     }
