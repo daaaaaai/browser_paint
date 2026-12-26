@@ -128,21 +128,24 @@
     .pal-btn:disabled { opacity: 0.4; cursor: default; }
     #palette-ok { background: #ff7043; color: #fff; }
 
-    /* 消しゴム */
-    #eraser-btn {
-      width: 36px; height: 36px;
-      border-radius: 50%;
+    /* 道具（ペン・クレヨン・ぬる・けしごむ など） */
+    #tools { display: flex; gap: 6px; align-items: center; }
+    .tool-btn {
+      width: 38px; height: 38px;
+      border-radius: 12px;
       border: 3px solid transparent;
-      background: #fff;
+      background: #f3f3f3;
       font-size: 1.2rem;
+      line-height: 1;
+      padding: 0;
       cursor: pointer;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
       display: flex; align-items: center; justify-content: center;
       transition: transform 0.1s, border-color 0.1s;
       flex-shrink: 0;
     }
-    #eraser-btn:hover { transform: scale(1.15); }
-    #eraser-btn.selected { border-color: #333; transform: scale(1.2); }
+    .flip { display: inline-block; transform: scaleX(-1); }   /* ほかのペンと向きをそろえる */
+    .tool-btn:hover { transform: scale(1.1); }
+    .tool-btn.selected { border-color: #ff7043; background: #fff3e0; transform: scale(1.1); }
 
     /* 虹ペン */
     #rainbow-btn {
@@ -199,8 +202,8 @@
     .action-btn:hover  { transform: scale(1.05); }
     .action-btn:active { transform: scale(0.97); }
 
-    #undo-btn     { background: #90a4ae; color: #fff; }
-    #undo-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+    #undo-btn, #redo-btn { background: #90a4ae; color: #fff; }
+    #undo-btn:disabled, #redo-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
     #clear-btn    { background: #ff7043; color: #fff; }
     #save-btn     { background: #4caf50; color: #fff; }
     #download-btn { background: #ab47bc; color: #fff; }
@@ -382,6 +385,18 @@
     }
     .delete-btn:hover { color: #e53935; }
 
+    #trash-btn {
+      margin: 0 8px 8px;
+      padding: 9px 4px;
+      border: none; border-radius: 12px;
+      background: #efebe9; color: #6d4c41;
+      font: inherit; font-size: 0.8rem; font-weight: bold;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    #save-list.trash .save-thumb { opacity: 0.6; }
+    .restore-btn { border: none; border-radius: 10px; background: #4caf50; color: #fff; font: inherit; font-size: 0.78rem; font-weight: bold; padding: 7px 8px; flex: 1; cursor: pointer; }
+
     /* サイドバーフッター */
     #sidebar-footer {
       padding: 8px;
@@ -426,6 +441,7 @@
       position: fixed;
       bottom: 64px;
       left: 50%;
+      white-space: nowrap;
       transform: translateX(-50%) translateY(80px);
       background: rgba(0,0,0,0.72);
       color: #fff;
@@ -519,9 +535,9 @@
 
     /* ══ モバイル ═══════════════════════════════════════════ */
     @media (max-width: 500px) {
-      h1 { font-size: 1.1rem; margin-bottom: 4px; }
+      h1 { display: none; }
 
-      #toolbar { padding: 5px 8px; gap: 4px; border-radius: 12px; margin-bottom: 6px; }
+      #toolbar { padding: 5px 8px; gap: 5px; border-radius: 12px; margin-bottom: 6px; }
 
       #colors { gap: 4px; padding: 0 max(0px, calc((100% - 342px) / 2)); }   /* 9個ずつ2段 */
       #colors > * { width: 34px; height: 34px; }
@@ -536,8 +552,8 @@
       #toolbar { padding: 4px 8px; gap: 4px 6px; margin-bottom: 4px; }
       #colors { width: auto; gap: 4px; }
       .sep { display: none; }
-      .size-btn { width: 36px; height: 36px; }
-      #pen-sizes { gap: 4px; }
+      .size-btn, .tool-btn { width: 34px; height: 34px; }
+      #pen-sizes, #tools { gap: 4px; }
       #zoombar { padding-top: 4px; }
       .zoom-btn, #help-btn { height: 34px; }
     }
@@ -557,13 +573,21 @@
       <div id="colors">
         <button id="palette-btn" title="いろを つくる" aria-label="いろを つくる"></button>
       </div>
-      <button id="eraser-btn" title="けしごむ">🧹</button>
-      <button id="rainbow-btn" title="にじいろ"></button>
+      <div id="tools">
+        <button class="tool-btn" data-tool="pen" title="ペン"><span class="flip">✏️</span></button>
+        <button class="tool-btn" data-tool="crayon" title="クレヨン">🖍️</button>
+        <button class="tool-btn" data-tool="marker" title="すける マーカー">🖌️</button>
+        <button class="tool-btn" data-tool="sparkle" title="キラキラ">✨</button>
+        <button class="tool-btn" data-tool="bucket" title="ぬりつぶす">🪣</button>
+        <button class="tool-btn" data-tool="eraser" title="けしごむ">🧹</button>
+        <button id="rainbow-btn" title="にじいろ" aria-label="にじいろ"></button>
+      </div>
       <div class="sep"></div>
       <div id="pen-sizes"></div>
       <div class="sep"></div>
       <div id="actions">
-        <button class="action-btn" id="undo-btn" disabled>↩ もどす</button>
+        <button class="action-btn" id="undo-btn" disabled title="もどす">↩ もどす</button>
+        <button class="action-btn" id="redo-btn" disabled title="やりなおす" aria-label="やりなおす">↪</button>
         <button class="action-btn" id="clear-btn">🗑 けす</button>
         <button class="action-btn" id="save-btn">💾 ほぞん</button>
         <button class="action-btn" id="download-btn">📥 JPG</button>
@@ -589,6 +613,7 @@
     <div id="sidebar-inner">
       <div id="sidebar-header" style="cursor:pointer;" title="とじる">📁 ほぞんした え</div>
       <div id="save-list"></div>
+      <button id="trash-btn" hidden></button>
       <div id="sidebar-footer">
         <button class="sidebar-footer-btn" id="bulk-mode-btn">☑ えらぶ</button>
         <button class="sidebar-footer-btn" id="delete-all-btn" disabled>🗑 全部けす</button>
@@ -637,28 +662,34 @@
         <dd>2本指を広げるか、🔍＋ で拡大します。拡大して描くと、同じペンでも細かく描けます。動かすときは2本指か「✋ うごかす」。「ぜんたい」で元の大きさに戻ります。</dd>
         <hr>
         <dt>🌈 にじいろ</dt>
-        <dd>描くたびに色が自動で変わる虹ペンモード。もう一度タップで解除。</dd>
+        <dd>描くたびに色が変わります。どのペンとも組み合わせられます。もう一度タップで解除。</dd>
+        <hr>
+        <dt>✏️ 🖍️ 🖌️ ✨</dt>
+        <dd>ペン、クレヨン、下が透けるマーカー、キラキラです。</dd>
+        <hr>
+        <dt>🪣 ぬりつぶす</dt>
+        <dd>線で囲んだ所をタップすると、中を塗ります。小さなすき間なら、もれません。</dd>
         <hr>
         <dt>🧹 けしごむ</dt>
-        <dd>タップで消しゴムに切り替え。もう一度タップで解除。</dd>
+        <dd>タップで消しゴムに切り替え。もう一度タップで前の道具に戻ります。</dd>
         <hr>
         <dt>S / M / L / XL</dt>
         <dd>ペンの太さを選びます。</dd>
         <hr>
         <dt>↩ もどす</dt>
-        <dd>直前の操作を取り消します。Cmd（Ctrl）+ Z でも動作します。</dd>
+        <dd>直前の操作を取り消します。Cmd（Ctrl）+ Z でも動作します。戻しすぎたら ↪ でやりなおせます。</dd>
         <hr>
         <dt>🗑 けす</dt>
         <dd>キャンバスをすべてクリアします。もどすで元に戻せます。</dd>
         <hr>
         <dt>💾 ほぞん</dt>
-        <dd>描いた絵をアプリ内に保存します。複数の絵を保存できます。</dd>
+        <dd>描いた絵をアプリ内に保存します。複数の絵を保存できます。描きかけの絵は自動で残り、次に開いたときに続きから描けます。</dd>
         <hr>
         <dt>📥 JPG</dt>
         <dd>現在の絵を JPEG 画像としてダウンロードします。</dd>
         <hr>
         <dt>📁 ほぞんした え</dt>
-        <dd>保存した絵の一覧を開きます。絵をタップすると読み込みます。描きかけの絵は、もどすで戻せます。</dd>
+        <dd>保存した絵の一覧を開きます。絵をタップすると読み込みます。描きかけの絵は、もどすで戻せます。✕ で消した絵はごみばこに入り、30日間は元に戻せます。</dd>
       </dl>
       <hr style="border:none;border-top:1px solid #ffe082;margin:20px 0">
       <dl>
@@ -700,15 +731,18 @@
     const RECENT_MAX = 4;
     const PAPER_LONG = 2048;   // 紙の長い辺のドット数。拡大しても粗くならないように、画面より細かくする
     const MAX_ZOOM = 8;
+    const TRASH_DAYS = 30;     // ごみばこの絵を残す日数
 
     // ─── 状態 ────────────────────────────────────────────
     let currentColor = COLORS[0].hex;
     let currentSize  = SIZES[1].px;
-    let isEraser     = false;
+    let tool         = 'pen';   // pen / crayon / marker / sparkle / bucket / eraser
+    let lastTool     = 'pen';   // けしごむの前に使っていた道具
     let isRainbow    = false;
     let rainbowHue   = 0;
     let isMoving     = false;   // ✋ うごかす
     let isPicking    = false;   // 💧 えから とる
+    let ready        = false;   // 前の続きを読み込み終えた。それまでは描かせない
     let activeId     = null;
     let selectMode   = false;
     let selectedIds  = new Set();
@@ -720,6 +754,9 @@
     // さいごに確定した絵。もどす・描きかけの取り消しに使う
     const before    = document.createElement('canvas');
     const beforeCtx = before.getContext('2d', { willReadFrequently: true });
+    // 描いている線だけをのせる透明な紙（マーカー用）
+    const layer    = document.createElement('canvas');
+    const layerCtx = layer.getContext('2d');
     let blank = true;                       // まだ何も描いていない
     const view = { z: 1, x: 0, y: 0 };      // z: 全体が見える大きさを1とした倍率。x, y: 紙の左上の位置
 
@@ -732,6 +769,7 @@
         x.fillStyle = '#fff';
         x.fillRect(0, 0, w, h);
       }
+      layer.width = w; layer.height = h;
       view.z = 1;
     }
 
@@ -781,10 +819,13 @@
     // 描いて変わった四角の、描く前の絵だけを覚える
     const MAX_HISTORY = 50;
     const MAX_HISTORY_BYTES = 160e6;
-    let undoHistory = [];
+    let undoHistory = [], redoHistory = [];
+
+    const snapshot = (x, y, w, h) => ({ x, y, pw: canvas.width, ph: canvas.height, id: activeId, blank, data: beforeCtx.getImageData(x, y, w, h) });
 
     function pushHistory(x, y, w, h) {
-      undoHistory.push({ x, y, pw: canvas.width, ph: canvas.height, id: activeId, blank, data: beforeCtx.getImageData(x, y, w, h) });
+      undoHistory.push(snapshot(x, y, w, h));
+      redoHistory = [];
       let bytes = undoHistory.reduce((n, e) => n + e.data.data.length, 0);
       while (undoHistory.length > MAX_HISTORY || (bytes > MAX_HISTORY_BYTES && undoHistory.length > 1)) {
         bytes -= undoHistory.shift().data.data.length;
@@ -800,31 +841,41 @@
       pushHistory(x0, y0, w, h);
       beforeCtx.drawImage(canvas, x0, y0, w, h, x0, y0, w, h);
       blank = false;
+      saveDraft();
     }
 
-    function undo() {
-      if (stroke || undoHistory.length === 0) return;
-      const e = undoHistory.pop();
-      if (e.pw !== canvas.width || e.ph !== canvas.height) setPaper(e.pw, e.ph);
+    // from のいちばん新しい状態に移り、いまの状態を to に積む
+    function step(from, to) {
+      if (stroke || !from.length) return;
+      const e = from.pop();
+      const samePaper = e.pw === canvas.width && e.ph === canvas.height;
+      to.push(samePaper ? snapshot(e.x, e.y, e.data.width, e.data.height) : snapshot(0, 0, canvas.width, canvas.height));
+      if (!samePaper) setPaper(e.pw, e.ph);
       ctx.putImageData(e.data, e.x, e.y);
       beforeCtx.putImageData(e.data, e.x, e.y);
       blank = e.blank;
       if (activeId !== e.id) { activeId = e.id; renderSidebar(); }
       resizeCanvas();
       updateUndoBtn();
+      saveDraft();
     }
+    const undo = () => step(undoHistory, redoHistory);
+    const redo = () => step(redoHistory, undoHistory);
 
     function updateUndoBtn() {
       document.getElementById('undo-btn').disabled = undoHistory.length === 0;
+      document.getElementById('redo-btn').disabled = redoHistory.length === 0;
     }
 
     document.getElementById('undo-btn').addEventListener('click', undo);
+    document.getElementById('redo-btn').addEventListener('click', redo);
 
     document.addEventListener('keydown', e => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
-        e.preventDefault();
-        undo();
-      }
+      if (!(e.ctrlKey || e.metaKey) || e.target.matches('.save-name-input')) return;
+      const key = e.key.toLowerCase();
+      if (key !== 'z' && key !== 'y') return;
+      e.preventDefault();
+      key === 'y' || e.shiftKey ? redo() : undo();
     });
 
     // ─── サイドバートグル ─────────────────────────────────
@@ -857,9 +908,25 @@
     let myColors = loadColors(MY_COLORS_KEY, MY_COLORS_MAX);
     let recent   = loadColors(RECENT_KEY, RECENT_MAX);
 
+    // 色を選んだら、けしごむと にじいろ はやめる
+    function useColor() {
+      if (tool === 'eraser') tool = lastTool;
+      isRainbow = false;
+    }
+
+    function setTool(t) {
+      if (t === 'eraser' && tool === 'eraser') t = lastTool;
+      else if (t === 'eraser') lastTool = tool;
+      tool = t;
+      if (tool === 'eraser') isRainbow = false;
+      isPicking = isMoving = false;
+      applyView();
+      updateColorUI();
+    }
+
     function setColor(hex) {
       currentColor = hex;
-      isEraser = isRainbow = false;
+      useColor();
       updateColorUI();
     }
 
@@ -893,7 +960,7 @@
     // つくった色・絵から取った色を、新しい順に覚える。いつも並んでいる色は入れない。
     // 使い直しても並びは変えない（場所が動くと、子どもが見失うため）
     function remember() {
-      if (isEraser || isRainbow || [...COLORS.map(c => c.hex), ...myColors, ...recent].includes(currentColor)) return;
+      if (tool === 'eraser' || isRainbow || [...COLORS.map(c => c.hex), ...myColors, ...recent].includes(currentColor)) return;
       recent = [currentColor, ...recent].slice(0, RECENT_MAX);
       renderMyColors();
     }
@@ -932,18 +999,18 @@
     Object.values(sl).forEach(input => input.addEventListener('input', () => {
       for (const k in sl) hsl[k] = +sl[k].value;
       currentColor = hslToHex(hsl.h, hsl.s, hsl.l);
-      isEraser = isRainbow = false;
+      useColor();
       updateColorUI(true);
     }));
 
     function updateColorUI(fromSlider) {
-      const using = !isEraser && !isRainbow;
+      const using = tool !== 'eraser' && !isRainbow;
       document.querySelectorAll('[data-hex]').forEach(b => b.classList.toggle('selected', using && b.dataset.hex === currentColor));
       const inRow = COLORS.some(c => c.hex === currentColor) || myColors.includes(currentColor);
       const btn = document.getElementById('palette-btn');
       btn.classList.toggle('selected', using && !inRow && !recent.includes(currentColor));
       btn.style.setProperty('--c', currentColor);
-      document.getElementById('eraser-btn').classList.toggle('selected', isEraser);
+      document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('selected', b.dataset.tool === tool));
       document.getElementById('rainbow-btn').classList.toggle('selected', isRainbow);
 
       if (!fromSlider) {
@@ -967,7 +1034,7 @@
       paletteEl.hidden = !open;
     }
     document.getElementById('palette-btn').addEventListener('click', () => {
-      if (isEraser || isRainbow) setColor(currentColor);
+      if (tool === 'eraser' || isRainbow) setColor(currentColor);
       showPalette(true);
     });
     document.getElementById('palette-ok').addEventListener('click', () => showPalette(false));
@@ -983,15 +1050,14 @@
     });
     renderMyColors();
 
-    document.getElementById('eraser-btn').addEventListener('click', () => {
-      isEraser = !isEraser;
-      if (isEraser) isRainbow = false;
-      updateColorUI();
+    document.querySelectorAll('.tool-btn').forEach(b => {
+      b.setAttribute('aria-label', b.title);
+      b.addEventListener('click', () => setTool(b.dataset.tool));
     });
 
     document.getElementById('rainbow-btn').addEventListener('click', () => {
       isRainbow = !isRainbow;
-      if (isRainbow) isEraser = false;
+      if (isRainbow && tool === 'eraser') tool = lastTool;
       updateColorUI();
     });
 
@@ -1022,6 +1088,7 @@
     let stroke = null;           // 描きかけの線
     let pinch  = null;           // 2本指で拡大・移動している間
     let pan    = null;           // ✋ で動かしている間
+    let tap    = null;           // ぬりつぶす場所。指が離れたときに塗る（2本指の拡大とまちがえないため）
 
     const posOf = e => {
       const r = wrap.getBoundingClientRect();
@@ -1029,35 +1096,110 @@
     };
 
     function penColor(dist) {
-      if (isEraser) return '#fff';
+      if (tool === 'eraser') return '#ffffff';
       if (!isRainbow) return currentColor;
       rainbowHue = (rainbowHue + dist * 0.2) % 360;
-      return `hsl(${rainbowHue}, 100%, 50%)`;
+      return hslToHex(Math.round(rainbowHue / 6) * 6 % 360, 100, 50);
+    }
+
+    function line(c, a, b, width, style) {
+      c.beginPath();
+      c.moveTo(a.x, a.y);
+      c.lineTo(b.x + 0.01, b.y);             // 少しずらすと、点を打っただけでも丸が出る
+      c.strokeStyle = style;
+      c.lineWidth = width;
+      c.lineCap = c.lineJoin = 'round';
+      c.stroke();
+    }
+
+    // クレヨンのざらざら。紙の目のように、いつも同じ場所がかすれる
+    const GRAIN = 256;
+    let grain = null;
+    const crayons = new Map();
+    function makeGrain() {
+      const noise = cell => {
+        const n = GRAIN / cell, v = Array.from({ length: n * n }, Math.random);
+        return (x, y) => {
+          const i = x / cell | 0, j = y / cell | 0, u = x / cell - i, w = y / cell - j;
+          const at = (p, q) => v[(q % n) * n + p % n];
+          return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - w) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * w;
+        };
+      };
+      const fine = noise(4), rough = noise(16), g = new Float32Array(GRAIN * GRAIN);
+      for (let i = 0; i < g.length; i++) g[i] = fine(i % GRAIN, i / GRAIN | 0) * 0.7 + rough(i % GRAIN, i / GRAIN | 0) * 0.3;
+      const order = g.slice().sort();
+      return { g, cut: cover => order[Math.floor(g.length * (1 - cover))] };
+    }
+    function crayon(hex, cover) {
+      const key = hex + cover;
+      if (!crayons.has(key)) {
+        if (crayons.size > 200) crayons.clear();
+        grain ??= makeGrain();
+        const t = document.createElement('canvas'), x = t.getContext('2d');
+        t.width = t.height = GRAIN;
+        const img = x.createImageData(GRAIN, GRAIN), at = grain.cut(cover);
+        const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+        grain.g.forEach((v, i) => img.data.set([...rgb, Math.min(255, Math.max(0, (v - at) * 6000))], i * 4));
+        x.putImageData(img, 0, 0);
+        crayons.set(key, ctx.createPattern(t, 'repeat'));
+      }
+      return crayons.get(key);
+    }
+
+    function star(x, y, r, color) {
+      const turn = Math.random() * Math.PI;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = turn + i * Math.PI / 4, q = i % 2 ? r * 0.35 : r;
+        ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+      }
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
+    // 線をひとつ進める。a, b は紙の座標、color はその区間の色
+    function drawPart(k, a, b, color) {
+      if (tool === 'crayon') {
+        line(ctx, a, b, k.width, crayon(color, 0.4));            // ふちは、かすれを多く
+        line(ctx, a, b, k.width * 0.75, crayon(color, 0.8));
+      } else if (tool === 'marker') {
+        // 線全体を1枚に描いてから透かす。こうしないと、線の継ぎ目だけ濃くなる
+        line(layerCtx, a, b, k.width, color);
+        const r = k.width / 2 + 2;
+        const x = Math.max(0, Math.floor(Math.min(a.x, b.x) - r)), y = Math.max(0, Math.floor(Math.min(a.y, b.y) - r));
+        const w = Math.min(canvas.width, Math.ceil(Math.max(a.x, b.x) + r)) - x, h = Math.min(canvas.height, Math.ceil(Math.max(a.y, b.y) + r)) - y;
+        if (w <= 0 || h <= 0) return;
+        ctx.drawImage(before, x, y, w, h, x, y, w, h);
+        ctx.globalAlpha = 0.45;
+        ctx.drawImage(layer, x, y, w, h, x, y, w, h);
+        ctx.globalAlpha = 1;
+      } else if (tool === 'sparkle') {
+        const len = Math.hypot(b.x - a.x, b.y - a.y), gap = Math.max(4, k.width * 0.45), c = hexToHsl(color);
+        for (; k.next <= len; k.next += gap) {
+          const t = len ? k.next / len : 0, turn = Math.random() * Math.PI * 2, off = Math.random() * k.width * 0.9;
+          const l = Math.min(92, Math.max(12, c.l + (Math.random() - 0.35) * 45));
+          star(a.x + (b.x - a.x) * t + Math.cos(turn) * off, a.y + (b.y - a.y) * t + Math.sin(turn) * off,
+               k.width * (0.25 + Math.random() * 0.55), Math.random() < 0.15 ? '#ffd54f' : hslToHex(c.h, c.s, l));
+        }
+        k.next -= len;
+      } else {
+        line(ctx, a, b, k.width, color);
+      }
     }
 
     function startStroke(e, at) {
       const p = toPaper(at);
       // 太さは画面での見た目でそろえる。だから拡大すると、紙には細かく描ける
-      const width = (isEraser ? currentSize * 2 : currentSize) / scale();
-      stroke = { id: e.pointerId, type: e.pointerType, at, start: at, time: e.timeStamp, last: p, width, x0: p.x, y0: p.y, x1: p.x, y1: p.y, far: 0 };
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, width / 2, 0, Math.PI * 2);
-      ctx.fillStyle = penColor(60);
-      ctx.fill();
+      const width = (tool === 'eraser' ? currentSize * 2 : currentSize) / scale();
+      stroke = { id: e.pointerId, type: e.pointerType, at, start: at, time: e.timeStamp, last: p, width, next: 0, x0: p.x, y0: p.y, x1: p.x, y1: p.y, far: 0 };
+      drawPart(stroke, p, p, penColor(60));
     }
 
     function moveStroke(at) {
       const p = toPaper(at), k = stroke;
       const d = Math.hypot(at.x - k.at.x, at.y - k.at.y);
       if (!d) return;
-      ctx.beginPath();
-      ctx.moveTo(k.last.x, k.last.y);
-      ctx.lineTo(p.x, p.y);
-      ctx.strokeStyle = penColor(d);
-      ctx.lineWidth   = k.width;
-      ctx.lineCap     = 'round';
-      ctx.lineJoin    = 'round';
-      ctx.stroke();
+      drawPart(k, k.last, p, penColor(d));
       k.last = p; k.at = at;
       k.far = Math.max(k.far, Math.hypot(at.x - k.start.x, at.y - k.start.y));
       k.x0 = Math.min(k.x0, p.x); k.y0 = Math.min(k.y0, p.y);
@@ -1066,10 +1208,100 @@
 
     function endStroke(keep) {
       if (!stroke) return;
-      const k = stroke, r = k.width / 2 + 2;
+      const k = stroke, r = k.width * 2 + 4;     // キラキラは線の外にも散る
       stroke = null;
+      layerCtx.clearRect(0, 0, layer.width, layer.height);
       if (keep) commit(k.x0 - r, k.y0 - r, k.x1 + r, k.y1 + r);
       else ctx.drawImage(before, 0, 0);
+    }
+
+    // ─── ぬりつぶす ───────────────────────────────────────
+    const NEAR = 40;      // この差までは「同じ色」とみなす
+    const GAP  = 3.5;     // 線のすき間が、画面でこの2倍（px）くらいまでなら、もれない
+
+    function fill(at) {
+      const p = toPaper(at), W = canvas.width, H = canvas.height;
+      const gap = Math.min(20, Math.max(1, Math.round(GAP / scale())));   // 拡大しているときは、せまい所も塗れる
+      const sx = Math.floor(p.x), sy = Math.floor(p.y);
+      if (sx < 0 || sy < 0 || sx >= W || sy >= H) return;
+      const img = beforeCtx.getImageData(0, 0, W, H), d = img.data, n = W * H, s0 = sy * W + sx;
+      const [r, g, b] = d.slice(s0 * 4, s0 * 4 + 3);
+      const diff = i => Math.max(Math.abs(d[i * 4] - r), Math.abs(d[i * 4 + 1] - g), Math.abs(d[i * 4 + 2] - b));
+
+      const same = new Uint8Array(n);
+      for (let i = 0; i < n; i++) same[i] = diff(i) <= NEAR ? 1 : 0;
+
+      // まわりに線がない場所だけを通り道にする。せまいすき間は通れない。紙の端は通れる
+      const wide = same.slice();
+      for (const [len, lines, go, next] of [[W, H, 1, W], [H, W, W, 1]]) {
+        const src = wide.slice();
+        for (let l = 0; l < lines; l++) {
+          let last = -1e9;                   // いちばん近い、ちがう色の位置
+          for (let i = 0, o = l * next; i < len; i++, o += go) { if (!src[o]) last = i; if (i - last <= gap) wide[o] = 0; }
+          last = 1e9;
+          for (let i = len - 1, o = l * next + i * go; i >= 0; i--, o -= go) { if (!src[o]) last = i; if (last - i <= gap) wide[o] = 0; }
+        }
+      }
+
+      const done = new Uint8Array(n), queue = new Int32Array(n);
+      let end = 0;
+      const add = i => { done[i] = 1; queue[end++] = i; };
+      const around = (i, f) => {
+        const x = i % W;
+        if (x > 0) f(i - 1);
+        if (x < W - 1) f(i + 1);
+        if (i >= W) f(i - W);
+        if (i < n - W) f(i + W);
+      };
+      // 線のすぐそばをさわったら、近くの広い場所から始める。なければ（細い線の上など）つながった同じ色だけを塗る
+      const near = new Map([[s0, 0]]);
+      let from = -1;
+      for (const [i, step] of near) {
+        if (wide[i]) { from = i; break; }
+        if (step < gap * 2) around(i, j => { if (same[j] && !near.has(j)) near.set(j, step + 1); });
+      }
+      const map = from >= 0 ? wide : same;
+      add(from >= 0 ? from : s0);
+      for (let q = 0; q < end; q++) around(queue[q], j => { if (!done[j] && map[j]) add(j); });
+      // 線のきわまで広げる
+      if (from >= 0) {
+        for (let k = 0, q = 0; k < gap * 2; k++) {
+          for (const stop = end; q < stop; q++) around(queue[q], j => { if (!done[j] && same[j]) add(j); });
+        }
+      }
+
+      const table = isRainbow ? Array.from({ length: 360 }, (_, h) => hslToHex(h, 100, 60)) : [currentColor];
+      const colors = table.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
+      const colorAt = i => colors.length > 1 ? colors[Math.floor((i % W + i / W) * 0.3 + rainbowHue) % 360] : colors[0];
+      // 線のふちのぼやけた所は、もとの混ざり具合のまま色を入れ替える。白いすき間が残らない
+      const soft = [], inside = end;
+      for (let k = 0, q = 0; k < 2; k++) {
+        for (const stop = end; q < stop; q++) around(queue[q], j => {
+          if (done[j]) return;
+          let far = 1;
+          const x = j % W, y = j / W | 0;
+          for (let v = Math.max(0, y - 2); v <= Math.min(H - 1, y + 2); v++)
+            for (let u = Math.max(0, x - 2); u <= Math.min(W - 1, x + 2); u++) far = Math.max(far, diff(v * W + u));
+          soft.push([j, 1 - diff(j) / far]);
+          add(j);
+        });
+      }
+      let x0 = W, y0 = H, x1 = 0, y1 = 0;
+      const paint = (i, a) => {
+        const c = colorAt(i), x = i % W, y = i / W | 0;
+        d[i * 4]     += (c[0] - r) * a;
+        d[i * 4 + 1] += (c[1] - g) * a;
+        d[i * 4 + 2] += (c[2] - b) * a;
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      };
+      for (const [i, a] of soft) paint(i, a);
+      for (let q = 0; q < inside; q++) {
+        const i = queue[q];
+        [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]] = [r, g, b];
+        paint(i, 1);
+      }
+      ctx.putImageData(img, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+      commit(x0, y0, x1 + 1, y1 + 1);
     }
 
     function startPinch() {
@@ -1090,7 +1322,7 @@
     }
 
     wrap.addEventListener('pointerdown', e => {
-      if (e.button > 0) return;
+      if (e.button > 0 || !ready) return;
       e.preventDefault();
       const at = posOf(e);
       if (stroke) {
@@ -1100,14 +1332,15 @@
         else if (stroke.type === 'touch' && e.pointerType === 'touch' && justNow) endStroke(false);
         else return;
       } else if (e.pointerType === 'pen') {
-        fingers.clear(); pinch = pan = null;      // 画面に手を置いたままでも、ペンで描ける
+        fingers.clear(); pinch = pan = tap = null;      // 画面に手を置いたままでも、ペンで描ける
       }
       if (fingers.size >= 2) return;
       wrap.setPointerCapture(e.pointerId);
       fingers.set(e.pointerId, at);
-      if (fingers.size === 2) { pan = null; startPinch(); }
+      if (fingers.size === 2) { pan = tap = null; startPinch(); }
       else if (isPicking) pickColor(at);
       else if (isMoving) pan = { p: toPaper(at) };
+      else if (tool === 'bucket') tap = at;
       else startStroke(e, at);
     });
 
@@ -1129,7 +1362,9 @@
     function pointerEnd(e) {
       if (!fingers.delete(e.pointerId)) return;
       if (stroke && stroke.id === e.pointerId) endStroke(true);
-      pinch = pan = null;        // 拡大のあとに残った指では描かない
+      const at = posOf(e);
+      if (tap && e.type === 'pointerup' && Math.hypot(at.x - tap.x, at.y - tap.y) < 24) fill(tap);
+      pinch = pan = tap = null;        // 拡大のあとに残った指では描かない
     }
     wrap.addEventListener('pointerup', pointerEnd);
     wrap.addEventListener('pointercancel', pointerEnd);
@@ -1154,16 +1389,20 @@
     // localStorage は合計5MBほどでいっぱいになるので、こちらに移した。前の版で保存した絵は起動時に写す
     let saves = [];
     const db = new Promise((ok, ng) => {
-      const r = indexedDB.open('browser_paint', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('saves', { keyPath: 'id' });
+      const r = indexedDB.open('browser_paint', 2);
+      r.onupgradeneeded = () => {
+        for (const name of ['saves', 'draft']) {
+          if (!r.result.objectStoreNames.contains(name)) r.result.createObjectStore(name, { keyPath: 'id' });
+        }
+      };
       r.onsuccess = () => ok(r.result);
       r.onerror   = () => ng(r.error);
     });
     db.catch(() => {});
 
-    async function store(fn) {
-      const tx = (await db).transaction('saves', 'readwrite');
-      const r = fn(tx.objectStore('saves'));
+    async function store(fn, name = 'saves') {
+      const tx = (await db).transaction(name, 'readwrite');
+      const r = fn(tx.objectStore(name));
       return new Promise((ok, ng) => {
         tx.oncomplete = () => ok(r && r.result);
         tx.onerror = tx.onabort = () => ng(tx.error);
@@ -1178,18 +1417,55 @@
     async function initSaves() {
       const old = oldSaves();
       try {
-        saves = await store(s => s.getAll());
+        const found = await store(s => s.getAll());
+        saves = [...saves.filter(s => !found.some(f => f.id === s.id)), ...found];   // 読み込む間に保存した絵を落とさない
         const missing = old.filter(o => !saves.some(s => s.id === o.id));
         if (missing.length) await store(s => { missing.forEach(o => s.put(o)); });
         saves.push(...missing);
       } catch (e) {
         console.error(e);
-        saves = old;
+        saves = [...saves, ...old.filter(o => !saves.some(s => s.id === o.id))];
       }
       saves.sort((a, b) => b.savedAt - a.savedAt);
       renderSidebar();
+      const limit = Date.now() - TRASH_DAYS * 86400e3;
+      const expired = saves.filter(s => s.deletedAt && s.deletedAt < limit).map(s => s.id);
+      if (expired.length && await removeSaves(expired)) renderSidebar();
     }
 
+    // ─── 自動保存（描きかけの絵）──────────────────────────
+    let draftTimer = 0;
+    function saveDraft(wait = 700) {
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(async () => {
+        draftTimer = 0;
+        try {
+          if (blank) return await store(s => s.delete('now'), 'draft');
+          const id = activeId, blob = await new Promise(ok => before.toBlob(ok));
+          if (draftTimer) return;            // 待つ間に描き足された。そちらに任せる
+          await store(s => s.put({ id: 'now', blob, activeId: id }), 'draft');
+        } catch (e) { console.error(e); }
+      }, wait);
+    }
+    // 画面を閉じる・ほかのアプリに移るときは、待たずに残す
+    document.addEventListener('visibilitychange', () => { if (document.hidden && draftTimer) saveDraft(0); });
+
+    async function loadDraft() {
+      try {
+        const draft = await store(s => s.get('now'), 'draft');
+        if (!draft) return;
+        const img = await createImageBitmap(draft.blob);
+        setPaper(img.width, img.height);
+        for (const x of [ctx, beforeCtx]) x.drawImage(img, 0, 0);
+        blank = false;
+        activeId = draft.activeId;
+        applyView();
+        showToast('つづきから かけるよ ✏️');
+      } catch (e) { console.error(e); }
+    }
+
+
+    // ごみばこからも消す
     async function removeSaves(ids) {
       try {
         await store(s => { ids.forEach(id => s.delete(id)); });
@@ -1201,7 +1477,21 @@
         return false;
       }
       saves = saves.filter(s => !ids.includes(s.id));
-      if (ids.includes(activeId)) activeId = null;
+      return true;
+    }
+
+    // deletedAt に時刻を入れるとごみばこに入り、消すと元に戻る
+    async function setTrash(ids, deletedAt) {
+      const items = saves.filter(s => ids.includes(s.id)).map(s => ({ ...s, deletedAt }));
+      try {
+        await store(s => { items.forEach(i => s.put(i)); });
+      } catch (e) {
+        console.error(e);
+        showToast('できませんでした 😢');
+        return false;
+      }
+      saves = saves.map(s => items.find(i => i.id === s.id) || s);
+      if (deletedAt && ids.includes(activeId)) activeId = null;
       return true;
     }
 
@@ -1214,10 +1504,18 @@
     // ─── サイドバー描画 ────────────────────────────────────
     const saveListEl = document.getElementById('save-list');
 
-    function renderSidebar() {
-      saveListEl.innerHTML = '';
+    let trashView = false;       // ごみばこの中を見ている
 
-      saves.forEach(item => {
+    function renderSidebar() {
+      const trash = saves.filter(s => s.deletedAt), shown = trashView ? trash : saves.filter(s => !s.deletedAt);
+      if (trashView && !trash.length) { trashView = false; return renderSidebar(); }
+      saveListEl.innerHTML = '';
+      saveListEl.classList.toggle('trash', trashView);
+      const trashBtn = document.getElementById('trash-btn');
+      trashBtn.hidden = !trash.length || selectMode;
+      trashBtn.textContent = trashView ? '← ほぞんした えに もどる' : `🗑 ごみばこ（${trash.length}）`;
+
+      shown.forEach(item => {
         const checked = selectedIds.has(item.id);
         const el = document.createElement('div');
         el.className = 'save-item'
@@ -1230,7 +1528,9 @@
         img.src = item.thumb || item.dataURL;
         img.alt = item.name;
         img.addEventListener('click', () => {
-          if (selectMode) {
+          if (trashView) {
+            restore(item.id);
+          } else if (selectMode) {
             toggleSelect(item.id);
           } else {
             loadSave(item.id);
@@ -1239,6 +1539,17 @@
 
         const footer = document.createElement('div');
         footer.className = 'save-footer';
+
+        if (trashView) {
+          const back = document.createElement('button');
+          back.className = 'restore-btn';
+          back.textContent = '↩ もとに もどす';
+          back.addEventListener('click', () => restore(item.id));
+          footer.appendChild(back);
+          el.append(img, footer);
+          saveListEl.appendChild(el);
+          return;
+        }
 
         if (selectMode) {
           const cb = document.createElement('input');
@@ -1277,7 +1588,7 @@
         saveListEl.appendChild(el);
       });
 
-      updateSidebarFooter(saves.length);
+      updateSidebarFooter(shown.length);
     }
 
     function updateSidebarFooter(count) {
@@ -1285,6 +1596,8 @@
       const deleteAllBtn = document.getElementById('delete-all-btn');
 
       deleteAllBtn.disabled = count === 0;
+      deleteAllBtn.textContent = trashView ? '🗑 からにする' : '🗑 全部けす';
+      bulkBtn.hidden = trashView;
 
       if (selectMode) {
         const n = selectedIds.size;
@@ -1357,7 +1670,9 @@
       }
       saves.unshift(entry);
       activeId = entry.id;
+      trashView = false;
       renderSidebar();
+      saveDraft();
       // モバイルでは保存時にサイドバーを開く
       if (isMobile()) setSidebar(true);
       showToast('ほぞん しました！ 💾');
@@ -1370,6 +1685,8 @@
       img.onload = () => {
         endStroke(true);
         if (!blank) pushHistory(0, 0, canvas.width, canvas.height);   // 描きかけの絵に、もどすで戻れるようにする
+        redoHistory = [];
+        updateUndoBtn();
         // 紙を絵の形に合わせる。前の版の小さい絵は、細かく描き足せるように引き伸ばす
         const k = Math.max(1, PAPER_LONG / Math.max(img.width, img.height));
         setPaper(Math.round(img.width * k), Math.round(img.height * k));
@@ -1378,6 +1695,7 @@
         activeId = id;
         applyView();
         renderSidebar();
+        saveDraft();
         // モバイルでは読み込み後にサイドバーを閉じて描画に戻る
         if (isMobile()) setSidebar(false);
         showToast('よみこみました！ 📂');
@@ -1387,28 +1705,38 @@
     }
 
     async function deleteSave(id) {
-      if (await removeSaves([id])) showToast('けしました');
+      if (await setTrash([id], Date.now())) showToast('ごみばこに いれました 🗑');
+      renderSidebar();
+    }
+
+    async function restore(id) {
+      if (await setTrash([id], undefined)) showToast('もとに もどしました 😊');
       renderSidebar();
     }
 
     async function deleteSelected() {
       if (selectedIds.size === 0) return;
-      if (!await removeSaves([...selectedIds])) return;
+      if (!await setTrash([...selectedIds], Date.now())) return;
       selectedIds.clear();
       selectMode = false;
       renderSidebar();
-      showToast('えらんだ えを けしました');
+      showToast('ごみばこに いれました 🗑');
     }
 
     async function deleteAll() {
-      if (saves.length === 0) return;
-      if (!confirm(`ほぞんした え ${saves.length}まいを ぜんぶ けしますか？`)) return;
-      if (!await removeSaves(saves.map(s => s.id))) return;
-      selectedIds.clear();
-      selectMode = false;
+      const ids = saves.filter(s => !s.deletedAt === !trashView).map(s => s.id);
+      if (!ids.length) return;
+      if (trashView) {
+        if (!confirm(`ごみばこの え ${ids.length}まいを けしますか？ もう もどせません`)) return;
+        if (await removeSaves(ids)) showToast('ごみばこを からにしました');
+      } else {
+        if (!confirm(`ほぞんした え ${ids.length}まいを ぜんぶ ごみばこに いれますか？`)) return;
+        if (await setTrash(ids, Date.now())) showToast('ごみばこに いれました 🗑');
+      }
       renderSidebar();
-      showToast('ぜんぶ けしました');
     }
+
+    document.getElementById('trash-btn').addEventListener('click', () => { trashView = !trashView; renderSidebar(); });
 
     document.getElementById('bulk-mode-btn').addEventListener('click', () => {
       if (selectMode && selectedIds.size > 0) {
@@ -1438,8 +1766,8 @@
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         commit(0, 0, canvas.width, canvas.height);
         activeId = null;
-        view.z = 1;
-        applyView();
+        blank = true;                 // 新しい紙。画面の形に合わせ直す
+        resizeCanvas();
         renderSidebar();
       }
     });
@@ -1471,7 +1799,11 @@
     updateUndoBtn();
     resizeCanvas();
     new ResizeObserver(resizeCanvas).observe(wrap);
-    initSaves();
+    (async () => {
+      try { await loadDraft(); } finally { ready = true; }
+      await initSaves();
+      window.booted = true;      // 起動が終わった印（動作テスト用）
+    })();
   </script>
 </body>
 </html>
