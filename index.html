@@ -16,7 +16,10 @@
       height: 100dvh;
       overflow: hidden;
       user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
     }
+    [hidden] { display: none !important; }
 
     /* ══ メインエリア ══════════════════════════════════════ */
     #main {
@@ -54,13 +57,11 @@
     }
 
     /* カラーパレット */
-    #colors { display: flex; flex-wrap: nowrap; gap: 3px; width: 100%; justify-content: center; }
+    #colors { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; justify-content: center; }
 
     .color-btn {
-      flex: 1 1 0;
-      min-width: 0;
-      max-width: 32px;
-      aspect-ratio: 1;
+      width: 36px; height: 36px;
+      flex-shrink: 0;
       border-radius: 50%;
       border: 2px solid transparent;
       cursor: pointer;
@@ -70,34 +71,61 @@
     .color-btn:hover { transform: scale(1.15); }
     .color-btn.selected { border-color: #333; transform: scale(1.2); }
 
-    /* カスタムカラーピッカー */
-    .custom-color-btn {
-      flex: 1 1 0;
-      min-width: 0;
-      max-width: 32px;
-      aspect-ratio: 1;
-      border-radius: 50%;
+    /* いろを つくる ボタン（まんなかに、いま つくっている色が出る） */
+    #palette-btn {
+      width: 36px; height: 36px;
+      flex-shrink: 0;
       border: none;
+      border-radius: 50%;
       cursor: pointer;
-      position: relative;
-      overflow: hidden;
-      background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="%23ccc"/><rect x="0" y="0" width="10" height="10" fill="%23f44336"/><rect x="11" y="0" width="10" height="10" fill="%23ff9800"/><rect x="22" y="0" width="10" height="10" fill="%23ffeb3b"/><rect x="0" y="11" width="10" height="10" fill="%234caf50"/><rect x="11" y="11" width="10" height="10" fill="%2303a9f4"/><rect x="22" y="11" width="10" height="10" fill="%233f51b5"/><rect x="0" y="22" width="10" height="10" fill="%239c27b0"/><rect x="11" y="22" width="10" height="10" fill="%23ffffff"/><rect x="22" y="22" width="10" height="10" fill="%23212121"/></svg>') center/cover;
+      background:
+        radial-gradient(circle, var(--c, #ff7043) 0 44%, #fff 46% 54%, transparent 56%),
+        conic-gradient(#f44336, #ff9800, #ffeb3b, #4caf50, #03a9f4, #3f51b5, #9c27b0, #f44336);
       box-shadow: 0 2px 6px rgba(0,0,0,0.2);
       transition: transform 0.1s, outline-color 0.1s;
       outline: 3px solid transparent;
       outline-offset: 1px;
     }
-    .custom-color-btn:hover { transform: scale(1.15); }
-    .custom-color-btn.selected { outline-color: #333; transform: scale(1.2); }
-    .custom-color-btn input[type="color"] {
-      opacity: 0;
-      position: absolute;
-      inset: 0;
-      width: 100%; height: 100%;
-      cursor: pointer;
-      border: none;
-      padding: 0;
+    #palette-btn:hover { transform: scale(1.15); }
+    #palette-btn.selected { outline-color: #333; transform: scale(1.1); }
+
+    /* ══ いろを つくる ══════════════════════════════════════ */
+    #palette-overlay { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center; padding: 8px; }
+    #palette {
+      width: min(440px, 100%);
+      max-height: 100%;
+      overflow-y: auto;
+      background: #fff;
+      border: 2px solid #ffe082;
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      touch-action: pan-y;
     }
+    #palette h2 { font-size: 0.85rem; color: #f57c00; margin-bottom: 4px; }
+    #palette-top { display: flex; gap: 10px; align-items: center; }
+    #palette-now { flex: 1; height: 48px; border-radius: 14px; box-shadow: inset 0 0 0 2px rgba(0,0,0,0.12); }
+    #swatches { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+    .swatch { height: 30px; border: none; border-radius: 7px; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1); }
+    .swatch.selected { box-shadow: 0 0 0 3px #333; }
+    .slide { display: grid; grid-template-columns: 5.4em 1fr; align-items: center; font-size: 0.8rem; color: #555; margin-top: 6px; }
+    .slide input {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 26px; margin: 0;
+      border-radius: 13px;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12);
+      cursor: pointer;
+      touch-action: none;
+    }
+    .slide input::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; border-radius: 50%; background: var(--c); border: 4px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+    .slide input::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--c); border: 4px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+    #my-colors { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; align-items: center; font-size: 0.8rem; color: #999; }
+    .pal-btn { padding: 10px 14px; border: none; border-radius: 14px; background: #fff3e0; color: #e65100; font: inherit; font-size: 0.85rem; font-weight: bold; cursor: pointer; }
+    .pal-btn:disabled { opacity: 0.4; cursor: default; }
+    #palette-ok { background: #ff7043; color: #fff; }
 
     /* 消しゴム */
     #eraser-btn {
@@ -142,15 +170,16 @@
     #pen-sizes { display: flex; align-items: center; gap: 8px; }
 
     .size-btn {
+      width: 40px; height: 40px;
       border-radius: 50%;
-      background: #555;
+      background: radial-gradient(circle, #555 calc(var(--d) / 2), transparent calc(var(--d) / 2 + 1px)) border-box no-repeat #f3f3f3;
       border: 3px solid transparent;
       cursor: pointer;
       transition: transform 0.1s, border-color 0.1s;
       flex-shrink: 0;
     }
     .size-btn:hover { transform: scale(1.15); }
-    .size-btn.selected { border-color: #ff7043; transform: scale(1.2); }
+    .size-btn.selected { border-color: #ff7043; transform: scale(1.1); }
 
     /* アクションボタン */
     #actions { display: flex; gap: 6px; align-items: center; }
@@ -191,24 +220,44 @@
     #sidebar-toggle:hover { background: #fff3cd; transform: scale(1.1); }
     #sidebar-toggle.open  { background: #ffe082; border-color: #f9a825; }
 
-    /* キャンバス */
+    /* キャンバス。紙（canvas）を、窓（canvas-wrap）の中で動かしたり拡大したりする */
     #canvas-wrap {
-      flex: 1 1 auto;
+      flex: 1 1 0;
+      min-height: 0;
       position: relative;
       border-radius: 16px;
       overflow: hidden;
       box-shadow: 0 6px 20px rgba(0,0,0,0.15);
       width: 100%;
-    }
-
-    #canvas {
-      display: block;
-      background: #fff;
+      background: #e6ddc4;
       cursor: crosshair;
       touch-action: none;
-      width: 100%;
-      height: 100%;
     }
+    #canvas-wrap.moving  { cursor: grab; }
+    #canvas-wrap.picking { cursor: copy; }
+
+    #canvas {
+      position: absolute;
+      left: 0; top: 0;
+      transform-origin: 0 0;
+      background: #fff;
+    }
+
+    /* 拡大のバー */
+    #zoombar { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding-top: 8px; flex-shrink: 0; }
+    .zoom-btn {
+      height: 40px; min-width: 48px;
+      padding: 0 12px;
+      border: 3px solid #ffe082;
+      border-radius: 20px;
+      background: #fff;
+      color: #e65100;
+      font: inherit; font-size: 0.85rem; font-weight: bold;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .zoom-btn:disabled { opacity: 0.4; cursor: default; }
+    .zoom-btn.selected { background: #ffe082; border-color: #f9a825; }
 
     /* ══ サイドバー ════════════════════════════════════════ */
     #sidebar {
@@ -374,7 +423,7 @@
     /* ══ トースト ═══════════════════════════════════════════ */
     #toast {
       position: fixed;
-      bottom: 24px;
+      bottom: 64px;
       left: 50%;
       transform: translateX(-50%) translateY(80px);
       background: rgba(0,0,0,0.72);
@@ -390,11 +439,9 @@
 
     /* ══ ヘルプ ════════════════════════════════════════════ */
     #help-btn {
-      position: fixed;
-      bottom: 16px;
-      right: 16px;
-      width: 32px;
-      height: 32px;
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
       border-radius: 50%;
       border: 2px solid #ffcc80;
       background: #fff8e1;
@@ -405,9 +452,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
       transition: background 0.15s;
-      z-index: 50;
     }
     #help-btn:hover { background: #ffe0b2; }
 
@@ -477,12 +522,26 @@
 
       #toolbar { padding: 5px 8px; gap: 4px; border-radius: 12px; margin-bottom: 6px; }
 
-      #colors { gap: 2px; }
-      #eraser-btn { width: 26px; height: 26px; border-width: 2px; font-size: 0.9rem; }
-      #rainbow-btn { width: 26px; height: 26px; }
-      #sidebar-toggle { width: 28px; height: 28px; font-size: 0.95rem; border-width: 2px; }
-
-      .action-btn { padding: 5px 9px; font-size: 0.78rem; }
+      #colors { gap: 5px; max-width: 290px; margin: 0 20px; }
+      .sep { display: none; }
+      .zoom-btn { padding: 0 8px; min-width: 44px; }
+      .action-btn { padding: 8px 9px; font-size: 0.78rem; }
+    }
+    /* 横向きのスマホ。描く場所を広くとる */
+    @media (max-height: 500px) {
+      h1 { display: none; }
+      #main { padding: 4px 8px; }
+      #toolbar { padding: 4px 8px; gap: 4px 6px; margin-bottom: 4px; }
+      #colors { width: auto; gap: 4px; }
+      .sep { display: none; }
+      .size-btn { width: 36px; height: 36px; }
+      #pen-sizes { gap: 4px; }
+      #zoombar { padding-top: 4px; }
+      .zoom-btn, #help-btn { height: 34px; }
+    }
+    /* せまい画面では、じぶんの いろは「いろを つくる」の中にだけ出す */
+    @media (max-width: 500px), (max-height: 500px) {
+      #colors .mine { display: none; }
     }
   </style>
 </head>
@@ -494,9 +553,7 @@
 
     <div id="toolbar">
       <div id="colors">
-        <label class="custom-color-btn" id="custom-color-btn" title="じゆうな いろ">
-          <input type="color" id="custom-color-input" value="#ff7043">
-        </label>
+        <button id="palette-btn" title="いろを つくる" aria-label="いろを つくる"></button>
       </div>
       <button id="eraser-btn" title="けしごむ">🧹</button>
       <button id="rainbow-btn" title="にじいろ"></button>
@@ -515,6 +572,14 @@
     <div id="canvas-wrap">
       <canvas id="canvas"></canvas>
     </div>
+
+    <div id="zoombar">
+      <button class="zoom-btn" id="zoom-out" title="ちいさく" aria-label="ちいさく">🔍−</button>
+      <button class="zoom-btn" id="zoom-in" title="おおきく" aria-label="おおきく">🔍＋</button>
+      <button class="zoom-btn" id="move-btn">✋ うごかす</button>
+      <button class="zoom-btn" id="zoom-fit">ぜんたい</button>
+      <button id="help-btn" title="つかいかた" aria-label="つかいかた">?</button>
+    </div>
   </div>
 
   <!-- サイドバー -->
@@ -531,14 +596,43 @@
 
   <div id="toast"></div>
 
-  <button id="help-btn">?</button>
+  <!-- いろを つくる -->
+  <div id="palette-overlay" hidden>
+    <div id="palette" role="dialog" aria-label="いろを つくる">
+      <div id="palette-top">
+        <div id="palette-now"></div>
+        <button class="pal-btn" id="palette-ok">この いろで かく</button>
+      </div>
+      <div id="swatches"></div>
+      <div>
+        <label class="slide">いろ<input type="range" id="sl-h" min="0" max="359"></label>
+        <label class="slide">あかるさ<input type="range" id="sl-l" min="0" max="100"></label>
+        <label class="slide">あざやかさ<input type="range" id="sl-s" min="0" max="100"></label>
+      </div>
+      <div>
+        <h2>じぶんの いろ</h2>
+        <div id="my-colors"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="pal-btn" id="my-add">＋ のこす</button>
+        <button class="pal-btn" id="my-del">けす</button>
+        <button class="pal-btn" id="pick-btn">💧 えから とる</button>
+      </div>
+    </div>
+  </div>
 
   <div id="help-overlay">
     <div id="help-dialog">
       <h2>🎨 使い方</h2>
       <dl>
         <dt>色ボタン</dt>
-        <dd>プリセットの12色から選べます。グリッドアイコンをタップするとカラーピッカーで自由な色を選択できます。</dd>
+        <dd>12色から選べます。</dd>
+        <hr>
+        <dt>いろを つくる</dt>
+        <dd>虹の輪のボタンで開きます。見本から選ぶか、「いろ」「あかるさ」「あざやかさ」を動かして色を作ります。「のこす」で、作った色を10色まで残せます。「えから とる」は、絵の中の色と同じ色にします。</dd>
+        <hr>
+        <dt>🔍 おおきく</dt>
+        <dd>2本指を広げるか、🔍＋ で拡大します。拡大して描くと、同じペンでも細かく描けます。動かすときは2本指か「✋ うごかす」。「ぜんたい」で元の大きさに戻ります。</dd>
         <hr>
         <dt>🌈 にじいろ</dt>
         <dd>描くたびに色が自動で変わる虹ペンモード。もう一度タップで解除。</dd>
@@ -562,7 +656,7 @@
         <dd>現在の絵を JPEG 画像としてダウンロードします。</dd>
         <hr>
         <dt>📁 ほぞんした え</dt>
-        <dd>保存した絵の一覧を開きます。絵をタップすると読み込みます。</dd>
+        <dd>保存した絵の一覧を開きます。絵をタップすると読み込みます。描きかけの絵は、もどすで戻せます。</dd>
       </dl>
       <hr style="border:none;border-top:1px solid #ffe082;margin:20px 0">
       <dl>
@@ -597,7 +691,11 @@
       { label: 'XL', px: 36 },
     ];
 
-    const STORAGE_KEY = 'browser_illustrator_saves_v2';
+    const STORAGE_KEY = 'browser_illustrator_saves_v2';   // 前の版の保存先（読み込み元）
+    const MY_COLORS_KEY = 'browser_paint_my_colors';
+    const MY_COLORS_MAX = 10;
+    const PAPER_LONG = 2048;   // 紙の長い辺のドット数。拡大しても粗くならないように、画面より細かくする
+    const MAX_ZOOM = 8;
 
     // ─── 状態 ────────────────────────────────────────────
     let currentColor = COLORS[0].hex;
@@ -605,63 +703,110 @@
     let isEraser     = false;
     let isRainbow    = false;
     let rainbowHue   = 0;
-    let drawing      = false;
-    let lastX = 0, lastY = 0;
-    let activeId        = null;
-    let canvasReady     = false;
+    let isMoving     = false;   // ✋ うごかす
+    let isPicking    = false;   // 💧 えから とる
+    let activeId     = null;
     let selectMode   = false;
     let selectedIds  = new Set();
 
-    // ─── Canvas ──────────────────────────────────────────
+    // ─── 紙と、その見え方 ──────────────────────────────────
+    const wrap   = document.getElementById('canvas-wrap');
     const canvas = document.getElementById('canvas');
     const ctx    = canvas.getContext('2d');
+    // さいごに確定した絵。もどす・描きかけの取り消しに使う
+    const before    = document.createElement('canvas');
+    const beforeCtx = before.getContext('2d', { willReadFrequently: true });
+    let blank = true;                       // まだ何も描いていない
+    const view = { z: 1, x: 0, y: 0 };      // z: 全体が見える大きさを1とした倍率。x, y: 紙の左上の位置
+
+    const fitScale = () => Math.min(wrap.clientWidth / canvas.width, wrap.clientHeight / canvas.height);
+    const scale    = () => fitScale() * view.z;      // 紙の1ドットが画面で何pxか
+
+    function setPaper(w, h) {
+      for (const [c, x] of [[canvas, ctx], [before, beforeCtx]]) {
+        c.width = w; c.height = h;
+        x.fillStyle = '#fff';
+        x.fillRect(0, 0, w, h);
+      }
+      view.z = 1;
+    }
 
     function resizeCanvas() {
-      const wrap = document.getElementById('canvas-wrap');
-      const w = wrap.clientWidth;
-      const h = wrap.clientHeight;
+      const w = wrap.clientWidth, h = wrap.clientHeight;
       if (!w || !h) return;
-
-      // バッファは広がる方向にしか変えない（縮小しない）
-      const newW = canvasReady ? Math.max(canvas.width, w) : w;
-      const newH = canvasReady ? Math.max(canvas.height, h) : h;
-
-      if (canvasReady && newW === canvas.width && newH === canvas.height) return;
-
-      const tmp = canvasReady ? canvas.toDataURL() : null;
-      canvas.width  = newW;
-      canvas.height = newH;
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, newW, newH);
-      if (tmp) {
-        const img = new Image();
-        img.onload = () => ctx.drawImage(img, 0, 0);
-        img.src = tmp;
+      if (blank) {                          // 描く前だけ、紙の形を画面に合わせる
+        const k = PAPER_LONG / Math.max(w, h);
+        setPaper(Math.round(w * k), Math.round(h * k));
       }
-      canvasReady = true;
-      undoHistory = [];
-      updateUndoBtn();
+      applyView();
     }
 
-    // CSS表示サイズとバッファサイズの比（座標・ペン幅の補正に使う）
-    function drawScale() {
-      const rect = canvas.getBoundingClientRect();
-      return rect.width > 0 ? canvas.width / rect.width : 1;
+    function applyView() {
+      const s = scale();
+      const keep = (v, size, win) => size <= win ? (win - size) / 2 : Math.min(0, Math.max(win - size, v));
+      view.x = keep(view.x, canvas.width * s, wrap.clientWidth);
+      view.y = keep(view.y, canvas.height * s, wrap.clientHeight);
+      canvas.style.transform = `translate(${view.x}px, ${view.y}px) scale(${s})`;
+      const zoomed = view.z > 1.001;
+      if (!zoomed) isMoving = false;
+      document.getElementById('zoom-out').disabled = document.getElementById('zoom-fit').disabled = !zoomed;
+      document.getElementById('zoom-in').disabled = view.z >= MAX_ZOOM - 0.001;
+      document.getElementById('move-btn').disabled = !zoomed;
+      document.getElementById('move-btn').classList.toggle('selected', isMoving);
+      wrap.classList.toggle('moving', isMoving);
+      wrap.classList.toggle('picking', isPicking);
     }
+
+    // 紙の点 p が、窓の中の at に来るように拡大する
+    function zoomTo(z, p, at) {
+      view.z = Math.min(MAX_ZOOM, Math.max(1, z));
+      view.x = at.x - p.x * scale();
+      view.y = at.y - p.y * scale();
+      applyView();
+    }
+    const toPaper = at => ({ x: (at.x - view.x) / scale(), y: (at.y - view.y) / scale() });
+    const zoomAt  = (z, at) => zoomTo(z, toPaper(at), at);
+    const center  = () => ({ x: wrap.clientWidth / 2, y: wrap.clientHeight / 2 });
+
+    document.getElementById('zoom-in').addEventListener('click', () => zoomAt(view.z * 1.5, center()));
+    document.getElementById('zoom-out').addEventListener('click', () => zoomAt(view.z / 1.5, center()));
+    document.getElementById('zoom-fit').addEventListener('click', () => { view.z = 1; applyView(); });
+    document.getElementById('move-btn').addEventListener('click', () => { isMoving = !isMoving; isPicking = false; applyView(); });
 
     // ─── 履歴（Undo）──────────────────────────────────────
-    const MAX_HISTORY = 20;
+    // 描いて変わった四角の、描く前の絵だけを覚える
+    const MAX_HISTORY = 50;
+    const MAX_HISTORY_BYTES = 160e6;
     let undoHistory = [];
 
-    function saveHistory() {
-      undoHistory.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
-      if (undoHistory.length > MAX_HISTORY) undoHistory.shift();
+    function pushHistory(x, y, w, h) {
+      undoHistory.push({ x, y, pw: canvas.width, ph: canvas.height, id: activeId, blank, data: beforeCtx.getImageData(x, y, w, h) });
+      let bytes = undoHistory.reduce((n, e) => n + e.data.data.length, 0);
+      while (undoHistory.length > MAX_HISTORY || (bytes > MAX_HISTORY_BYTES && undoHistory.length > 1)) {
+        bytes -= undoHistory.shift().data.data.length;
+      }
       updateUndoBtn();
+    }
+
+    // 変わった範囲（紙の座標）を確定する
+    function commit(x0, y0, x1, y1) {
+      x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0));
+      const w = Math.min(canvas.width, Math.ceil(x1)) - x0, h = Math.min(canvas.height, Math.ceil(y1)) - y0;
+      if (w <= 0 || h <= 0) return;          // 紙の外だけをなぞった
+      pushHistory(x0, y0, w, h);
+      beforeCtx.drawImage(canvas, x0, y0, w, h, x0, y0, w, h);
+      blank = false;
     }
 
     function undo() {
-      if (undoHistory.length === 0) return;
-      ctx.putImageData(undoHistory.pop(), 0, 0);
+      if (stroke || undoHistory.length === 0) return;
+      const e = undoHistory.pop();
+      if (e.pw !== canvas.width || e.ph !== canvas.height) setPaper(e.pw, e.ph);
+      ctx.putImageData(e.data, e.x, e.y);
+      beforeCtx.putImageData(e.data, e.x, e.y);
+      blank = e.blank;
+      if (activeId !== e.id) { activeId = e.id; renderSidebar(); }
+      resizeCanvas();
       updateUndoBtn();
     }
 
@@ -681,12 +826,11 @@
     // ─── サイドバートグル ─────────────────────────────────
     const sidebar   = document.getElementById('sidebar');
     const toggleBtn = document.getElementById('sidebar-toggle');
-    const isMobile  = () => window.innerWidth <= 500;
+    const isMobile  = () => window.innerWidth <= 500 || window.innerHeight <= 500;
 
     function setSidebar(open) {
       sidebar.classList.toggle('closed', !open);
       toggleBtn.classList.toggle('open', open);
-      setTimeout(resizeCanvas, 260);
     }
 
     toggleBtn.addEventListener('click', () => {
@@ -697,52 +841,126 @@
       setSidebar(false);
     });
 
-    // ─── カラーボタン生成 ─────────────────────────────────
+    // ─── 色 ───────────────────────────────────────────────
     const colorsEl = document.getElementById('colors');
-    COLORS.forEach(c => {
-      const btn = document.createElement('button');
-      btn.className = 'color-btn';
-      btn.style.background = c.hex;
-      btn.title = c.name;
-      if (c.hex === '#ffffff') btn.style.boxShadow = '0 2px 6px rgba(0,0,0,0.3)';
-      btn.addEventListener('click', () => {
-        currentColor = c.hex;
-        isEraser = false;
-        isRainbow = false;
-        updateColorUI();
-      });
-      colorsEl.appendChild(btn);
-    });
+    const myEl     = document.getElementById('my-colors');
+    let myColors = [];
+    try {
+      const v = JSON.parse(localStorage.getItem(MY_COLORS_KEY));
+      if (Array.isArray(v)) myColors = v.filter(c => /^#[0-9a-f]{6}$/.test(c)).slice(0, MY_COLORS_MAX);
+    } catch {}
 
-    function updateColorUI() {
-      const isPreset = COLORS.some(c => c.hex === currentColor);
-      document.querySelectorAll('.color-btn').forEach((btn, i) => {
-        btn.classList.toggle('selected', COLORS[i].hex === currentColor && !isEraser && !isRainbow);
-      });
-      document.getElementById('custom-color-btn').classList.toggle('selected', !isPreset && !isEraser && !isRainbow);
+    function setColor(hex) {
+      currentColor = hex;
+      isEraser = isRainbow = false;
+      updateColorUI();
+    }
+
+    function colorButton(hex, name, cls = 'color-btn') {
+      const btn = document.createElement('button');
+      btn.className = cls;
+      btn.style.background = hex;
+      btn.dataset.hex = hex;
+      btn.title = name;
+      btn.setAttribute('aria-label', name);
+      btn.addEventListener('click', () => setColor(hex));
+      return btn;
+    }
+
+    COLORS.forEach(c => colorsEl.appendChild(colorButton(c.hex, c.name)));
+
+    function renderMyColors() {
+      colorsEl.querySelectorAll('.mine').forEach(b => b.remove());
+      myEl.replaceChildren(...myColors.map(c => colorButton(c, 'じぶんの いろ')));
+      if (!myColors.length) myEl.textContent = 'つくった いろを「＋ のこす」と、ここに ならびます';
+      myColors.forEach(c => colorsEl.appendChild(colorButton(c, 'じぶんの いろ', 'color-btn mine')));
+      try { localStorage.setItem(MY_COLORS_KEY, JSON.stringify(myColors)); } catch {}
+      updateColorUI();
+    }
+
+    // ─── いろを つくる ────────────────────────────────────
+    const paletteEl = document.getElementById('palette-overlay');
+    const sl = { h: document.getElementById('sl-h'), s: document.getElementById('sl-s'), l: document.getElementById('sl-l') };
+    const hsl = { h: 14, s: 100, l: 63 };
+
+    function hslToHex(h, s, l) {
+      const a = s / 100 * Math.min(l / 100, 1 - l / 100);
+      const f = n => {
+        const k = (n + h / 30) % 12;
+        return Math.round(255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0');
+      };
+      return '#' + f(0) + f(8) + f(4);
+    }
+
+    function hexToHsl(hex) {
+      const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+      const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+      // 白・黒・灰色には「いろ」がないので、つまみは前の位置のままにする
+      if (!d) return { h: hsl.h, s: l === 0 || l === 1 ? hsl.s : 0, l: l * 100 };
+      const h = max === r ? (g - b) / d + 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return { h: h * 60 % 360, s: d / (1 - Math.abs(2 * l - 1)) * 100, l: l * 100 };
+    }
+
+    const HUES = [0, 22, 42, 56, 90, 140, 180, 210, 265, 325];
+    const SWATCHES = [
+      ...[88, 74, 50, 32].flatMap(l => HUES.map(h => hslToHex(h, l === 50 ? 95 : 80, l))),
+      '#ffe8d6', '#fcd9bd', '#f6c6a0', '#e5a97c', '#c98a5b', '#a66a3f', '#7d4a2a', '#5a3420', '#3b2217', '#d8b04a',   // はだ・かみ・つち
+      '#ffffff', '#ececec', '#d5d5d5', '#bcbcbc', '#a0a0a0', '#848484', '#686868', '#4c4c4c', '#303030', '#000000',
+    ];
+    document.getElementById('swatches').append(...SWATCHES.map(c => colorButton(c, 'いろ ' + c, 'swatch')));
+
+    Object.values(sl).forEach(input => input.addEventListener('input', () => {
+      for (const k in sl) hsl[k] = +sl[k].value;
+      currentColor = hslToHex(hsl.h, hsl.s, hsl.l);
+      isEraser = isRainbow = false;
+      updateColorUI(true);
+    }));
+
+    function updateColorUI(fromSlider) {
+      const using = !isEraser && !isRainbow;
+      document.querySelectorAll('[data-hex]').forEach(b => b.classList.toggle('selected', using && b.dataset.hex === currentColor));
+      const inRow = COLORS.some(c => c.hex === currentColor) || myColors.includes(currentColor);
+      const btn = document.getElementById('palette-btn');
+      btn.classList.toggle('selected', using && !inRow);
+      btn.style.setProperty('--c', currentColor);
       document.getElementById('eraser-btn').classList.toggle('selected', isEraser);
       document.getElementById('rainbow-btn').classList.toggle('selected', isRainbow);
+
+      if (!fromSlider) {
+        Object.assign(hsl, hexToHsl(currentColor));
+        for (const k in sl) sl[k].value = Math.round(hsl[k]);
+      }
+      const { h, s, l } = hsl, grad = cs => `linear-gradient(to right, ${cs.join(',')})`;
+      document.getElementById('palette-now').style.background = currentColor;
+      paletteEl.style.setProperty('--c', currentColor);
+      sl.h.style.background = grad([0, 60, 120, 180, 240, 300, 360].map(x => `hsl(${x},100%,50%)`));
+      sl.l.style.background = grad(['#000', `hsl(${h},${s}%,50%)`, '#fff']);
+      sl.s.style.background = grad([`hsl(${h},0%,${l}%)`, `hsl(${h},100%,${l}%)`]);
+      document.getElementById('my-add').disabled = inRow || myColors.length >= MY_COLORS_MAX;
+      document.getElementById('my-add').textContent = myColors.length >= MY_COLORS_MAX ? 'いっぱい' : '＋ のこす';
+      document.getElementById('my-del').disabled = !myColors.includes(currentColor);
     }
-    updateColorUI();
 
-    // ─── カスタムカラー ────────────────────────────────────
-    const customColorBtn   = document.getElementById('custom-color-btn');
-    const customColorInput = document.getElementById('custom-color-input');
-
-    customColorInput.addEventListener('input', () => {
-      currentColor = customColorInput.value;
-      isEraser = false;
-      isRainbow = false;
-      updateColorUI();
+    function showPalette(open) {
+      if (open) { isPicking = false; updateColorUI(); applyView(); }
+      paletteEl.hidden = !open;
+    }
+    document.getElementById('palette-btn').addEventListener('click', () => {
+      if (isEraser || isRainbow) setColor(currentColor);
+      showPalette(true);
     });
-
-    customColorBtn.addEventListener('click', () => {
-      // すでに選択中ならピッカーを開く、未選択なら色を適用
-      currentColor = customColorInput.value;
-      isEraser = false;
-      isRainbow = false;
-      updateColorUI();
+    document.getElementById('palette-ok').addEventListener('click', () => showPalette(false));
+    paletteEl.addEventListener('click', e => { if (e.target === paletteEl) showPalette(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') showPalette(false); });
+    document.getElementById('my-add').addEventListener('click', () => { myColors.push(currentColor); renderMyColors(); });
+    document.getElementById('my-del').addEventListener('click', () => { myColors = myColors.filter(c => c !== currentColor); renderMyColors(); });
+    document.getElementById('pick-btn').addEventListener('click', () => {
+      showPalette(false);
+      isPicking = true; isMoving = false;
+      applyView();
+      showToast('えの なかの いろを さわってね 💧');
     });
+    renderMyColors();
 
     document.getElementById('eraser-btn').addEventListener('click', () => {
       isEraser = !isEraser;
@@ -762,9 +980,8 @@
       const btn = document.createElement('button');
       btn.className = 'size-btn';
       btn.title = s.label;
-      const d = s.px * 1.4 + 12;
-      btn.style.width  = d + 'px';
-      btn.style.height = d + 'px';
+      btn.setAttribute('aria-label', 'ペンの ふとさ ' + s.label);
+      btn.style.setProperty('--d', Math.max(5, Math.min(30, s.px)) + 'px');
       btn.addEventListener('click', () => {
         currentSize = s.px;
         updateSizeUI();
@@ -780,68 +997,190 @@
     updateSizeUI();
 
     // ─── 描画処理 ─────────────────────────────────────────
-    function getPos(e) {
-      const rect = canvas.getBoundingClientRect();
-      const src  = e.touches ? e.touches[0] : e;
-      const s    = drawScale();
-      return { x: (src.clientX - rect.left) * s, y: (src.clientY - rect.top) * s };
-    }
+    const fingers = new Map();   // いま触れている指・ペン・マウスの、窓の中の位置
+    let stroke = null;           // 描きかけの線
+    let pinch  = null;           // 2本指で拡大・移動している間
+    let pan    = null;           // ✋ で動かしている間
 
-    function penColor() {
+    const posOf = e => {
+      const r = wrap.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+
+    function penColor(dist) {
       if (isEraser) return '#fff';
-      if (isRainbow) {
-        rainbowHue = (rainbowHue + 1.5) % 360;
-        return `hsl(${rainbowHue}, 100%, 50%)`;
-      }
-      return currentColor;
+      if (!isRainbow) return currentColor;
+      rainbowHue = (rainbowHue + dist * 0.2) % 360;
+      return `hsl(${rainbowHue}, 100%, 50%)`;
     }
 
-    function startDraw(e) {
-      e.preventDefault();
-      saveHistory();
-      drawing = true;
-      const { x, y } = getPos(e);
-      lastX = x; lastY = y;
-      const s = drawScale();
+    function startStroke(e, at) {
+      const p = toPaper(at);
+      // 太さは画面での見た目でそろえる。だから拡大すると、紙には細かく描ける
+      const width = (isEraser ? currentSize * 2 : currentSize) / scale();
+      stroke = { id: e.pointerId, type: e.pointerType, at, start: at, time: e.timeStamp, last: p, width, x0: p.x, y0: p.y, x1: p.x, y1: p.y, far: 0 };
       ctx.beginPath();
-      ctx.arc(x, y, (isEraser ? currentSize * 2 : currentSize) / 2 * s, 0, Math.PI * 2);
-      ctx.fillStyle = penColor();
+      ctx.arc(p.x, p.y, width / 2, 0, Math.PI * 2);
+      ctx.fillStyle = penColor(60);
       ctx.fill();
     }
 
-    function draw(e) {
-      if (!drawing) return;
-      e.preventDefault();
-      const { x, y } = getPos(e);
+    function moveStroke(at) {
+      const p = toPaper(at), k = stroke;
+      const d = Math.hypot(at.x - k.at.x, at.y - k.at.y);
+      if (!d) return;
       ctx.beginPath();
-      ctx.moveTo(lastX, lastY);
-      ctx.lineTo(x, y);
-      ctx.strokeStyle = penColor();
-      ctx.lineWidth   = (isEraser ? currentSize * 2 : currentSize) * drawScale();
+      ctx.moveTo(k.last.x, k.last.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.strokeStyle = penColor(d);
+      ctx.lineWidth   = k.width;
       ctx.lineCap     = 'round';
       ctx.lineJoin    = 'round';
       ctx.stroke();
-      lastX = x; lastY = y;
+      k.last = p; k.at = at;
+      k.far = Math.max(k.far, Math.hypot(at.x - k.start.x, at.y - k.start.y));
+      k.x0 = Math.min(k.x0, p.x); k.y0 = Math.min(k.y0, p.y);
+      k.x1 = Math.max(k.x1, p.x); k.y1 = Math.max(k.y1, p.y);
     }
 
-    function endDraw() { drawing = false; }
+    function endStroke(keep) {
+      if (!stroke) return;
+      const k = stroke, r = k.width / 2 + 2;
+      stroke = null;
+      if (keep) commit(k.x0 - r, k.y0 - r, k.x1 + r, k.y1 + r);
+      else ctx.drawImage(before, 0, 0);
+    }
 
-    canvas.addEventListener('mousedown',  startDraw);
-    canvas.addEventListener('mousemove',  draw);
-    canvas.addEventListener('mouseup',    endDraw);
-    canvas.addEventListener('mouseleave', endDraw);
-    canvas.addEventListener('touchstart', startDraw, { passive: false });
-    canvas.addEventListener('touchmove',  draw,      { passive: false });
-    canvas.addEventListener('touchend',   endDraw);
+    function startPinch() {
+      const [a, b] = [...fingers.values()];
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      pinch = { z: view.z, dist: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), p: toPaper(mid) };
+    }
 
-    // ─── LocalStorage ─────────────────────────────────────
-    function loadSaves() {
+    function pickColor(at) {
+      const p = toPaper(at);
+      const c = (v, max) => Math.min(max - 1, Math.max(0, Math.floor(v)));
+      const d = ctx.getImageData(c(p.x, canvas.width), c(p.y, canvas.height), 1, 1).data;
+      isPicking = false;
+      setColor('#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join(''));
+      applyView();
+      showToast('この いろに したよ 💧');
+    }
+
+    wrap.addEventListener('pointerdown', e => {
+      if (e.button > 0) return;
+      e.preventDefault();
+      const at = posOf(e);
+      if (stroke) {
+        // 描いている途中に手のひらや別の指が触れても、線は切らない。まだほとんど動いていなければ、2本指の拡大とみなす
+        const t = e.timeStamp - stroke.time, justNow = stroke.far < 10 ? t < 800 : stroke.far < 24 && t < 250;
+        if (e.pointerType === 'pen' && stroke.type !== 'pen') { endStroke(false); fingers.clear(); }
+        else if (stroke.type === 'touch' && e.pointerType === 'touch' && justNow) endStroke(false);
+        else return;
+      } else if (e.pointerType === 'pen') {
+        fingers.clear(); pinch = pan = null;      // 画面に手を置いたままでも、ペンで描ける
+      }
+      if (fingers.size >= 2) return;
+      wrap.setPointerCapture(e.pointerId);
+      fingers.set(e.pointerId, at);
+      if (fingers.size === 2) { pan = null; startPinch(); }
+      else if (isPicking) pickColor(at);
+      else if (isMoving) pan = { p: toPaper(at) };
+      else startStroke(e, at);
+    });
+
+    wrap.addEventListener('pointermove', e => {
+      if (!fingers.has(e.pointerId)) return;
+      const at = posOf(e);
+      fingers.set(e.pointerId, at);
+      if (stroke && stroke.id === e.pointerId) {
+        const all = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+        (all.length ? all : [e]).forEach(c => moveStroke(posOf(c)));
+      } else if (pinch && fingers.size === 2) {
+        const [a, b] = [...fingers.values()];
+        zoomTo(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.dist, pinch.p, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      } else if (pan) {
+        zoomTo(view.z, pan.p, at);
+      }
+    });
+
+    function pointerEnd(e) {
+      if (!fingers.delete(e.pointerId)) return;
+      if (stroke && stroke.id === e.pointerId) endStroke(true);
+      pinch = pan = null;        // 拡大のあとに残った指では描かない
+    }
+    wrap.addEventListener('pointerup', pointerEnd);
+    wrap.addEventListener('pointercancel', pointerEnd);
+
+    // トラックパッドのピンチ（Ctrl+ホイールとして届く）で拡大、ホイールで移動
+    wrap.addEventListener('wheel', e => {
+      e.preventDefault();
+      if (stroke) return;
+      if (e.ctrlKey || e.metaKey) return zoomAt(view.z * Math.exp(-e.deltaY * 0.01), posOf(e));
+      view.x -= e.deltaX; view.y -= e.deltaY;
+      applyView();
+    }, { passive: false });
+    // Safari は独自のイベントで届く。ページごと拡大されるのを止める
+    let gestureZ = 1;
+    document.addEventListener('gesturestart',  e => { e.preventDefault(); gestureZ = view.z; });
+    document.addEventListener('gesturechange', e => {
+      e.preventDefault();
+      if (!fingers.size && !stroke && wrap.contains(e.target)) zoomAt(gestureZ * e.scale, posOf(e));
+    });
+
+    // ─── 絵の保存（IndexedDB）──────────────────────────────
+    // localStorage は合計5MBほどでいっぱいになるので、こちらに移した。前の版で保存した絵は起動時に写す
+    let saves = [];
+    const db = new Promise((ok, ng) => {
+      const r = indexedDB.open('browser_paint', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('saves', { keyPath: 'id' });
+      r.onsuccess = () => ok(r.result);
+      r.onerror   = () => ng(r.error);
+    });
+    db.catch(() => {});
+
+    async function store(fn) {
+      const tx = (await db).transaction('saves', 'readwrite');
+      const r = fn(tx.objectStore('saves'));
+      return new Promise((ok, ng) => {
+        tx.oncomplete = () => ok(r && r.result);
+        tx.onerror = tx.onabort = () => ng(tx.error);
+      });
+    }
+
+    function oldSaves() {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
       catch { return []; }
     }
 
-    function persistSaves(saves) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+    async function initSaves() {
+      const old = oldSaves();
+      try {
+        saves = await store(s => s.getAll());
+        const missing = old.filter(o => !saves.some(s => s.id === o.id));
+        if (missing.length) await store(s => { missing.forEach(o => s.put(o)); });
+        saves.push(...missing);
+      } catch (e) {
+        console.error(e);
+        saves = old;
+      }
+      saves.sort((a, b) => b.savedAt - a.savedAt);
+      renderSidebar();
+    }
+
+    async function removeSaves(ids) {
+      try {
+        await store(s => { ids.forEach(id => s.delete(id)); });
+        const old = oldSaves();
+        if (old.length) localStorage.setItem(STORAGE_KEY, JSON.stringify(old.filter(o => !ids.includes(o.id))));
+      } catch (e) {
+        console.error(e);
+        showToast('けせませんでした 😢');
+        return false;
+      }
+      saves = saves.filter(s => !ids.includes(s.id));
+      if (ids.includes(activeId)) activeId = null;
+      return true;
     }
 
     function formatDate(ts) {
@@ -854,7 +1193,6 @@
     const saveListEl = document.getElementById('save-list');
 
     function renderSidebar() {
-      const saves = loadSaves();
       saveListEl.innerHTML = '';
 
       saves.forEach(item => {
@@ -867,7 +1205,7 @@
 
         const img = document.createElement('img');
         img.className = 'save-thumb';
-        img.src = item.dataURL;
+        img.src = item.thumb || item.dataURL;
         img.alt = item.name;
         img.addEventListener('click', () => {
           if (selectMode) {
@@ -948,7 +1286,6 @@
     }
 
     function startRename(id, nameEl, footer) {
-      const saves = loadSaves();
       const item  = saves.find(s => s.id === id);
       if (!item) return;
 
@@ -961,7 +1298,7 @@
 
       function commit() {
         item.name = input.value.trim() || item.name;
-        persistSaves(saves);
+        store(s => s.put(item)).catch(() => showToast('なまえを かえられませんでした 😢'));
         renderSidebar();
       }
 
@@ -972,17 +1309,31 @@
       });
     }
 
-    document.getElementById('save-btn').addEventListener('click', () => {
-      const saves = loadSaves();
+    function thumbnail() {
+      const t = document.createElement('canvas'), k = 400 / Math.max(canvas.width, canvas.height);
+      t.width = Math.round(canvas.width * k); t.height = Math.round(canvas.height * k);
+      const x = t.getContext('2d');
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(canvas, 0, 0, t.width, t.height);
+      return t.toDataURL('image/jpeg', 0.85);
+    }
+
+    document.getElementById('save-btn').addEventListener('click', async () => {
       const now   = Date.now();
       const entry = {
         id:      String(now),
         name:    formatDate(now),
         dataURL: canvas.toDataURL(),
+        thumb:   thumbnail(),
         savedAt: now,
       };
+      try {
+        await store(s => s.put(entry));
+      } catch (e) {
+        console.error(e);
+        return showToast('ほぞん できませんでした 😢');
+      }
       saves.unshift(entry);
-      persistSaves(saves);
       activeId = entry.id;
       renderSidebar();
       // モバイルでは保存時にサイドバーを開く
@@ -991,48 +1342,46 @@
     });
 
     function loadSave(id) {
-      const saves = loadSaves();
-      const item  = saves.find(s => s.id === id);
+      const item = saves.find(s => s.id === id);
       if (!item) return;
       const img = new Image();
       img.onload = () => {
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0);
+        endStroke(true);
+        if (!blank) pushHistory(0, 0, canvas.width, canvas.height);   // 描きかけの絵に、もどすで戻れるようにする
+        // 紙を絵の形に合わせる。前の版の小さい絵は、細かく描き足せるように引き伸ばす
+        const k = Math.max(1, PAPER_LONG / Math.max(img.width, img.height));
+        setPaper(Math.round(img.width * k), Math.round(img.height * k));
+        for (const x of [ctx, beforeCtx]) x.drawImage(img, 0, 0, canvas.width, canvas.height);
+        blank = false;
+        activeId = id;
+        applyView();
+        renderSidebar();
+        // モバイルでは読み込み後にサイドバーを閉じて描画に戻る
+        if (isMobile()) setSidebar(false);
+        showToast('よみこみました！ 📂');
       };
+      img.onerror = () => showToast('よみこめませんでした 😢');
       img.src = item.dataURL;
-      activeId = id;
-      renderSidebar();
-      // モバイルでは読み込み後にサイドバーを閉じて描画に戻る
-      if (isMobile()) setSidebar(false);
-      showToast('よみこみました！ 📂');
     }
 
-    function deleteSave(id) {
-      const saves = loadSaves().filter(s => s.id !== id);
-      persistSaves(saves);
-      if (activeId === id) activeId = null;
+    async function deleteSave(id) {
+      if (await removeSaves([id])) showToast('けしました');
       renderSidebar();
-      showToast('けしました');
     }
 
-    function deleteSelected() {
+    async function deleteSelected() {
       if (selectedIds.size === 0) return;
-      const saves = loadSaves().filter(s => !selectedIds.has(s.id));
-      if (activeId && selectedIds.has(activeId)) activeId = null;
+      if (!await removeSaves([...selectedIds])) return;
       selectedIds.clear();
-      persistSaves(saves);
       selectMode = false;
       renderSidebar();
       showToast('えらんだ えを けしました');
     }
 
-    function deleteAll() {
-      const saves = loadSaves();
+    async function deleteAll() {
       if (saves.length === 0) return;
       if (!confirm(`ほぞんした え ${saves.length}まいを ぜんぶ けしますか？`)) return;
-      persistSaves([]);
-      activeId = null;
+      if (!await removeSaves(saves.map(s => s.id))) return;
       selectedIds.clear();
       selectMode = false;
       renderSidebar();
@@ -1063,10 +1412,12 @@
 
     document.getElementById('clear-btn').addEventListener('click', () => {
       if (confirm('ぜんぶ けしますか？')) {
-        saveHistory(); // クリア前に状態を保存
         ctx.fillStyle = '#fff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+        commit(0, 0, canvas.width, canvas.height);
         activeId = null;
+        view.z = 1;
+        applyView();
         renderSidebar();
       }
     });
@@ -1094,12 +1445,11 @@
     });
 
     // ─── 初期化 ───────────────────────────────────────────
-    window.addEventListener('resize', resizeCanvas);
-    requestAnimationFrame(() => {
-      setSidebar(!isMobile());
-      resizeCanvas();
-      renderSidebar();
-    });
+    setSidebar(!isMobile());
+    updateUndoBtn();
+    resizeCanvas();
+    new ResizeObserver(resizeCanvas).observe(wrap);
+    initSaves();
   </script>
 </body>
 </html>
