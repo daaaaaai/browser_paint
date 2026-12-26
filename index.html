@@ -186,7 +186,8 @@
     .size-btn.selected { border-color: #ff7043; transform: scale(1.1); }
 
     /* アクションボタン */
-    #actions { display: flex; gap: 6px; align-items: center; }
+    #history { display: flex; gap: 6px; align-items: center; }
+    #actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; align-items: center; }
 
     .action-btn {
       padding: 7px 12px;
@@ -207,6 +208,7 @@
     #clear-btn    { background: #ff7043; color: #fff; }
     #save-btn     { background: #4caf50; color: #fff; }
     #download-btn { background: #ab47bc; color: #fff; }
+    #photo-btn    { background: #29b6f6; color: #fff; }
 
     /* サイドバートグルボタン */
     #sidebar-toggle {
@@ -240,12 +242,24 @@
     #canvas-wrap.moving  { cursor: grab; }
     #canvas-wrap.picking { cursor: copy; }
 
-    #canvas {
+    #canvas, #line-art {
       position: absolute;
       left: 0; top: 0;
       transform-origin: 0 0;
-      background: #fff;
     }
+    #canvas { background: #fff; }
+    #line-art { pointer-events: none; }   /* ぬりえの線。色の上に重ねるので、塗っても消えない */
+
+    /* ══ しゃしんから ぬりえ ═══════════════════════════════ */
+    #photo-overlay { position: fixed; inset: 0; z-index: 95; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; padding: 10px; }
+    #photo-dialog { background: #fff; border: 2px solid #ffe082; border-radius: 20px; padding: 12px; width: min(640px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 10px; touch-action: pan-y; }
+    #photo-preview { display: block; flex: 0 1 auto; min-height: 0; max-width: 100%; margin: 0 auto; object-fit: contain; border-radius: 10px; box-shadow: 0 0 0 2px #eee; background: #fff; }
+    .photo-row { display: flex; gap: 8px; justify-content: center; flex-shrink: 0; }
+    .photo-row .pal-btn { flex: 1; }
+    .photo-row .pal-btn.selected { box-shadow: inset 0 0 0 3px #ff7043; }
+    #photo-dialog .slide { --c: #ff7043; margin: 0; flex-shrink: 0; }
+    #photo-dialog .slide input { background: linear-gradient(to right, #fff3e0, #ffb74d); }
+    #photo-ok { background: #ff7043; color: #fff; }
 
     /* 拡大のバー */
     #zoombar { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding-top: 8px; flex-shrink: 0; }
@@ -543,7 +557,8 @@
       #colors > * { width: 34px; height: 34px; }
       .sep { display: none; }
       .zoom-btn { padding: 0 8px; min-width: 44px; }
-      .action-btn { padding: 8px 9px; font-size: 0.78rem; }
+      .action-btn { padding: 8px 8px; font-size: 0.76rem; }
+      #actions { gap: 4px; }
     }
     /* 横向きのスマホ。描く場所を広くとる */
     @media (max-height: 500px) {
@@ -584,10 +599,14 @@
       </div>
       <div class="sep"></div>
       <div id="pen-sizes"></div>
-      <div class="sep"></div>
-      <div id="actions">
+      <div id="history">
         <button class="action-btn" id="undo-btn" disabled title="もどす">↩ もどす</button>
         <button class="action-btn" id="redo-btn" disabled title="やりなおす" aria-label="やりなおす">↪</button>
+      </div>
+      <div class="sep"></div>
+      <div id="actions">
+        <button class="action-btn" id="photo-btn" title="しゃしんから ぬりえ">📷 ぬりえ</button>
+        <input type="file" id="photo-input" accept="image/*" hidden>
         <button class="action-btn" id="clear-btn">🗑 けす</button>
         <button class="action-btn" id="save-btn">💾 ほぞん</button>
         <button class="action-btn" id="download-btn">📥 JPG</button>
@@ -622,6 +641,23 @@
   </aside>
 
   <div id="toast"></div>
+
+  <!-- しゃしんから ぬりえ -->
+  <div id="photo-overlay" hidden>
+    <div id="photo-dialog" role="dialog" aria-label="しゃしんから ぬりえ">
+      <canvas id="photo-preview"></canvas>
+      <div class="photo-row">
+        <button class="pal-btn" data-kind="photo">📷 しゃしん</button>
+        <button class="pal-btn" data-kind="drawing">✏️ かいた え</button>
+      </div>
+      <label class="slide">せんの かず<input type="range" id="photo-amount" min="0" max="100"></label>
+      <label class="slide" id="photo-thick-row">ふとさ<input type="range" id="photo-thick" min="0" max="100"></label>
+      <div class="photo-row">
+        <button class="pal-btn" id="photo-cancel">やめる</button>
+        <button class="pal-btn" id="photo-ok">🖍️ これを ぬる</button>
+      </div>
+    </div>
+  </div>
 
   <!-- いろを つくる -->
   <div id="palette-overlay" hidden>
@@ -679,8 +715,11 @@
         <dt>↩ もどす</dt>
         <dd>直前の操作を取り消します。Cmd（Ctrl）+ Z でも動作します。戻しすぎたら ↪ でやりなおせます。</dd>
         <hr>
+        <dt>📷 ぬりえ</dt>
+        <dd>写真を撮るか選ぶと、線を取り出して塗り絵にします。「しゃしん」は輪郭を線にし、「かいた え」は紙に描いた絵や印刷を白黒に分けます。線は、塗っても消しゴムでも消えません。写真はこの端末の中だけで使い、どこにも送りません。</dd>
+        <hr>
         <dt>🗑 けす</dt>
-        <dd>キャンバスをすべてクリアします。もどすで元に戻せます。</dd>
+        <dd>すべて消します。塗り絵では、まず塗った色だけを消し、もう一度押すと線も消します。もどすで元に戻せます。</dd>
         <hr>
         <dt>💾 ほぞん</dt>
         <dd>描いた絵をアプリ内に保存します。複数の絵を保存できます。描きかけの絵は自動で残り、次に開いたときに続きから描けます。</dd>
@@ -760,6 +799,32 @@
     let blank = true;                       // まだ何も描いていない
     const view = { z: 1, x: 0, y: 0 };      // z: 全体が見える大きさを1とした倍率。x, y: 紙の左上の位置
 
+    // ぬりえの線。{ canvas, alpha } で、作ったあとは変えない（履歴からも参照する）
+    let lineArt = null;
+    function setLineArt(next) {
+      if (lineArt) lineArt.canvas.remove();
+      lineArt = next;
+      if (lineArt) { lineArt.canvas.id = 'line-art'; wrap.appendChild(lineArt.canvas); }
+    }
+    function makeLineArt(source, w, h) {
+      const c = document.createElement('canvas'), x = c.getContext('2d');
+      c.width = w; c.height = h;
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(source, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data, alpha = new Uint8Array(w * h);
+      for (let i = 0; i < alpha.length; i++) alpha[i] = d[i * 4 + 3];
+      return { canvas: c, alpha };
+    }
+    // 色と線を重ねた、見たままの絵
+    function flatPicture() {
+      if (!lineArt) return before;
+      const c = document.createElement('canvas'), x = c.getContext('2d');
+      c.width = before.width; c.height = before.height;
+      x.drawImage(before, 0, 0);
+      x.drawImage(lineArt.canvas, 0, 0);
+      return c;
+    }
+
     const fitScale = () => Math.min(wrap.clientWidth / canvas.width, wrap.clientHeight / canvas.height);
     const scale    = () => fitScale() * view.z;      // 紙の1ドットが画面で何pxか
 
@@ -789,6 +854,7 @@
       view.x = keep(view.x, canvas.width * s, wrap.clientWidth);
       view.y = keep(view.y, canvas.height * s, wrap.clientHeight);
       canvas.style.transform = `translate(${view.x}px, ${view.y}px) scale(${s})`;
+      if (lineArt) lineArt.canvas.style.transform = canvas.style.transform;
       const zoomed = view.z > 1.001;
       if (!zoomed) isMoving = false;
       document.getElementById('zoom-out').disabled = document.getElementById('zoom-fit').disabled = !zoomed;
@@ -821,7 +887,7 @@
     const MAX_HISTORY_BYTES = 160e6;
     let undoHistory = [], redoHistory = [];
 
-    const snapshot = (x, y, w, h) => ({ x, y, pw: canvas.width, ph: canvas.height, id: activeId, blank, data: beforeCtx.getImageData(x, y, w, h) });
+    const snapshot = (x, y, w, h) => ({ x, y, pw: canvas.width, ph: canvas.height, id: activeId, blank, lines: lineArt, data: beforeCtx.getImageData(x, y, w, h) });
 
     function pushHistory(x, y, w, h) {
       undoHistory.push(snapshot(x, y, w, h));
@@ -853,6 +919,7 @@
       if (!samePaper) setPaper(e.pw, e.ph);
       ctx.putImageData(e.data, e.x, e.y);
       beforeCtx.putImageData(e.data, e.x, e.y);
+      if (e.lines !== lineArt) setLineArt(e.lines);
       blank = e.blank;
       if (activeId !== e.id) { activeId = e.id; renderSidebar(); }
       resizeCanvas();
@@ -1222,14 +1289,25 @@
     function fill(at) {
       const p = toPaper(at), W = canvas.width, H = canvas.height;
       const gap = Math.min(20, Math.max(1, Math.round(GAP / scale())));   // 拡大しているときは、せまい所も塗れる
-      const sx = Math.floor(p.x), sy = Math.floor(p.y);
+      let sx = Math.floor(p.x), sy = Math.floor(p.y);
       if (sx < 0 || sy < 0 || sx >= W || sy >= H) return;
+      const ink = lineArt ? lineArt.alpha : null, LINE = 110;    // ぬりえの線。これより濃い所は越えない
+      if (ink && ink[sy * W + sx] >= LINE) {                     // 線の上をさわったら、いちばん近い線のない所から塗る
+        let best = Infinity;
+        const reach = gap * 4, cx = sx, cy = sy;
+        for (let y = Math.max(0, cy - reach); y <= Math.min(H - 1, cy + reach); y++)
+          for (let x = Math.max(0, cx - reach); x <= Math.min(W - 1, cx + reach); x++) {
+            const far = (x - cx) ** 2 + (y - cy) ** 2;
+            if (far < best && ink[y * W + x] < LINE) { best = far; sx = x; sy = y; }
+          }
+        if (best === Infinity) return;
+      }
       const img = beforeCtx.getImageData(0, 0, W, H), d = img.data, n = W * H, s0 = sy * W + sx;
       const [r, g, b] = d.slice(s0 * 4, s0 * 4 + 3);
       const diff = i => Math.max(Math.abs(d[i * 4] - r), Math.abs(d[i * 4 + 1] - g), Math.abs(d[i * 4 + 2] - b));
 
       const same = new Uint8Array(n);
-      for (let i = 0; i < n; i++) same[i] = diff(i) <= NEAR ? 1 : 0;
+      for (let i = 0; i < n; i++) same[i] = diff(i) <= NEAR && !(ink && ink[i] >= LINE) ? 1 : 0;
 
       // まわりに線がない場所だけを通り道にする。せまいすき間は通れない。紙の端は通れる
       const wide = same.slice();
@@ -1270,6 +1348,13 @@
         }
       }
 
+      // ぬりえの線の下にも、まんなかまで色を入れる。線のきわに白が残らない
+      if (ink) {
+        for (let k = 0, q = 0; k < 12; k++) {
+          for (const stop = end; q < stop; q++) around(queue[q], j => { if (!done[j] && ink[j] >= LINE && ink[j] >= ink[queue[q]]) add(j); });
+        }
+      }
+
       const table = isRainbow ? Array.from({ length: 360 }, (_, h) => hslToHex(h, 100, 60)) : [currentColor];
       const colors = table.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
       const colorAt = i => colors.length > 1 ? colors[Math.floor((i % W + i / W) * 0.3 + rainbowHue) % 360] : colors[0];
@@ -1277,7 +1362,7 @@
       const soft = [], inside = end;
       for (let k = 0, q = 0; k < 2; k++) {
         for (const stop = end; q < stop; q++) around(queue[q], j => {
-          if (done[j]) return;
+          if (done[j] || (ink && ink[j] >= LINE)) return;
           let far = 1;
           const x = j % W, y = j / W | 0;
           for (let v = Math.max(0, y - 2); v <= Math.min(H - 1, y + 2); v++)
@@ -1313,7 +1398,8 @@
     function pickColor(at) {
       const p = toPaper(at);
       const c = (v, max) => Math.min(max - 1, Math.max(0, Math.floor(v)));
-      const d = ctx.getImageData(c(p.x, canvas.width), c(p.y, canvas.height), 1, 1).data;
+      const x = c(p.x, canvas.width), y = c(p.y, canvas.height);
+      const d = lineArt && lineArt.alpha[y * canvas.width + x] > 128 ? [0, 0, 0] : ctx.getImageData(x, y, 1, 1).data;
       isPicking = false;
       setColor('#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join(''));
       remember();
@@ -1433,6 +1519,14 @@
       if (expired.length && await removeSaves(expired)) renderSidebar();
     }
 
+    const toBlob = c => new Promise(ok => c.toBlob(ok));
+    const lineBlobs = new WeakMap();      // 線は変わらないので、一度だけ画像にする
+    function lineBlob() {
+      if (!lineArt) return null;
+      if (!lineBlobs.has(lineArt)) lineBlobs.set(lineArt, toBlob(lineArt.canvas));
+      return lineBlobs.get(lineArt);
+    }
+
     // ─── 自動保存（描きかけの絵）──────────────────────────
     let draftTimer = 0;
     function saveDraft(wait = 700) {
@@ -1441,9 +1535,10 @@
         draftTimer = 0;
         try {
           if (blank) return await store(s => s.delete('now'), 'draft');
-          const id = activeId, blob = await new Promise(ok => before.toBlob(ok));
+          const id = activeId;
+          const [blob, lines] = await Promise.all([toBlob(before), lineBlob()]);
           if (draftTimer) return;            // 待つ間に描き足された。そちらに任せる
-          await store(s => s.put({ id: 'now', blob, activeId: id }), 'draft');
+          await store(s => s.put({ id: 'now', blob, lines, activeId: id }), 'draft');
         } catch (e) { console.error(e); }
       }, wait);
     }
@@ -1457,6 +1552,7 @@
         const img = await createImageBitmap(draft.blob);
         setPaper(img.width, img.height);
         for (const x of [ctx, beforeCtx]) x.drawImage(img, 0, 0);
+        if (draft.lines) setLineArt(makeLineArt(await createImageBitmap(draft.lines), img.width, img.height));
         blank = false;
         activeId = draft.activeId;
         applyView();
@@ -1649,7 +1745,7 @@
       t.width = Math.round(canvas.width * k); t.height = Math.round(canvas.height * k);
       const x = t.getContext('2d');
       x.imageSmoothingQuality = 'high';
-      x.drawImage(canvas, 0, 0, t.width, t.height);
+      x.drawImage(flatPicture(), 0, 0, t.width, t.height);
       return t.toDataURL('image/jpeg', 0.85);
     }
 
@@ -1659,6 +1755,7 @@
         id:      String(now),
         name:    formatDate(now),
         dataURL: canvas.toDataURL(),
+        lines:   lineArt ? lineArt.canvas.toDataURL() : undefined,
         thumb:   thumbnail(),
         savedAt: now,
       };
@@ -1681,8 +1778,9 @@
     function loadSave(id) {
       const item = saves.find(s => s.id === id);
       if (!item) return;
-      const img = new Image();
-      img.onload = () => {
+      const img = new Image(), over = new Image();
+      img.onload = async () => {
+        if (item.lines) { over.src = item.lines; await over.decode(); }
         endStroke(true);
         if (!blank) pushHistory(0, 0, canvas.width, canvas.height);   // 描きかけの絵に、もどすで戻れるようにする
         redoHistory = [];
@@ -1691,6 +1789,7 @@
         const k = Math.max(1, PAPER_LONG / Math.max(img.width, img.height));
         setPaper(Math.round(img.width * k), Math.round(img.height * k));
         for (const x of [ctx, beforeCtx]) x.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setLineArt(item.lines ? makeLineArt(over, canvas.width, canvas.height) : null);
         blank = false;
         activeId = id;
         applyView();
@@ -1756,20 +1855,192 @@
       const name = `oekaki_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.jpg`;
       const link = document.createElement('a');
       link.download = name;
-      link.href = canvas.toDataURL('image/jpeg', 0.92);
+      link.href = flatPicture().toDataURL('image/jpeg', 0.92);
       link.click();
     });
 
     document.getElementById('clear-btn').addEventListener('click', () => {
-      if (confirm('ぜんぶ けしますか？')) {
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        commit(0, 0, canvas.width, canvas.height);
-        activeId = null;
+      // ぬりえでは、まず色だけを消す。色がなければ線も消す
+      const painted = lineArt && beforeCtx.getImageData(0, 0, canvas.width, canvas.height).data.some(v => v !== 255);
+      if (!confirm(painted ? 'ぬった いろを けしますか？（せんは のこります）' : lineArt ? 'ぬりえの せんも けしますか？' : 'ぜんぶ けしますか？')) return;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      commit(0, 0, canvas.width, canvas.height);
+      activeId = null;
+      if (!painted) {
+        setLineArt(null);
         blank = true;                 // 新しい紙。画面の形に合わせ直す
-        resizeCanvas();
-        renderSidebar();
       }
+      resizeCanvas();
+      renderSidebar();
+    });
+
+    // ─── 写真から線を取り出す ─────────────────────────────
+    const PHOTO_LONG = 1024;   // 線を探すときの大きさ。細かすぎると、ざらつきまで線になる
+
+    // ぼかし（箱を3回かけて、なめらかなぼかしに近づける）
+    function blur(src, w, h, radius) {
+      let a = Float32Array.from(src), b = new Float32Array(a.length);
+      const r = Math.max(1, Math.round(radius));
+      const pass = (from, to, len, lines, go, next) => {
+        for (let l = 0; l < lines; l++) {
+          const o = l * next, at = i => from[o + Math.min(len - 1, Math.max(0, i)) * go];
+          let sum = 0;
+          for (let i = -r; i <= r; i++) sum += at(i);
+          for (let i = 0; i < len; i++) { to[o + i * go] = sum / (2 * r + 1); sum += at(i + r + 1) - at(i - r); }
+        }
+      };
+      for (let k = 0; k < 3; k++) { pass(a, b, w, h, 1, w); pass(b, a, h, w, w, 1); }
+      return a;
+    }
+
+    // 桑原フィルタ：輪郭を残したまま、毛並みや肌のざらつきをならす
+    function flatten(ch, w, h, r) {
+      const W = w + 1, table = f => {
+        const t = new Float64Array(W * (h + 1));
+        for (let y = 0; y < h; y++) for (let x = 0, sum = 0; x < w; x++) { sum += f(y * w + x); t[(y + 1) * W + x + 1] = t[y * W + x + 1] + sum; }
+        return t;
+      };
+      const sums = ch.map(c => table(i => c[i])), sq = table(i => ch[0][i] ** 2 + ch[1][i] ** 2 + ch[2][i] ** 2);
+      const out = ch.map(() => new Float32Array(w * h));
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let best = Infinity, m0 = 0, m1 = 0, m2 = 0;
+        for (let q = 0; q < 4; q++) {
+          const x0 = Math.max(0, q & 1 ? x : x - r), x1 = Math.min(w, (q & 1 ? x + r : x) + 1);
+          const y0 = Math.max(0, q & 2 ? y : y - r), y1 = Math.min(h, (q & 2 ? y + r : y) + 1);
+          const n = (x1 - x0) * (y1 - y0), a = y0 * W + x0, b = y0 * W + x1, c = y1 * W + x0, d = y1 * W + x1;
+          const s = t => (t[d] - t[b] - t[c] + t[a]) / n;
+          const p0 = s(sums[0]), p1 = s(sums[1]), p2 = s(sums[2]), v = s(sq) - p0 * p0 - p1 * p1 - p2 * p2;
+          if (v < best) { best = v; m0 = p0; m1 = p1; m2 = p2; }
+        }
+        const i = y * w + x;
+        out[0][i] = m0; out[1][i] = m1; out[2][i] = m2;
+      }
+      return out;
+    }
+
+    function readPhoto(img) {
+      const k = PHOTO_LONG / Math.max(img.width, img.height);
+      const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+      const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+      c.width = w; c.height = h;
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, w, h);
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(img, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data;
+      const ch = [0, 1, 2].map(o => Float32Array.from({ length: w * h }, (_, i) => d[i * 4 + o]));
+      const flat = flatten(flatten(ch, w, h, 4), w, h, 3);
+      return { w, h, gray: ch[0].map((v, i) => v * 0.3 + ch[1][i] * 0.59 + ch[2][i] * 0.11), flat };
+    }
+
+    // 線の濃さ（0〜255）を返す。kind: 'photo' 輪郭を線にする / 'drawing' 白黒に分ける。amount, thick: 0〜100
+    function findLines({ w, h, gray, flat }, kind, amount, thick) {
+      const n = w * h, power = new Float32Array(n);
+      let high;
+      if (kind === 'photo') {
+        const s = 1 + thick / 40;
+        for (const c of flat) {
+          const near = blur(c, w, h, s), far = blur(c, w, h, s * 2.2);
+          for (let i = 0; i < n; i++) power[i] = Math.max(power[i], (far[i] - near[i]) / (far[i] + 40));   // まわりより暗い所。暗い写真でも同じように拾う
+        }
+        high = 0.11 * Math.pow(0.05, amount / 100);
+      } else {
+        const soft = blur(gray, w, h, 1), around = blur(gray, w, h, w / 24);
+        for (let i = 0; i < n; i++) power[i] = 1 - soft[i] / (around[i] + 1);
+        high = 0.5 * Math.pow(0.12, amount / 100);
+      }
+      // 濃い線と、それにつながる薄い線を残す。短くて弱い線（木目や毛並み）は捨て、短くても濃い線（目や口）は残す
+      const low = high * 0.5, min = kind === 'photo' ? 60 + (100 - amount) * 9 : 40, seen = new Uint8Array(n), queue = new Int32Array(n), out = new Uint8ClampedArray(n);
+      for (let i = 0; i < n; i++) {
+        if (seen[i] || power[i] < low) continue;
+        let end = 0, top = 0;
+        seen[i] = 1; queue[end++] = i;
+        for (let q = 0; q < end; q++) {
+          const p = queue[q], x = p % w;
+          top = Math.max(top, power[p]);
+          for (let dy = -w; dy <= w; dy += w) for (let dx = -1; dx <= 1; dx++) {
+            const j = p + dy + dx;
+            if (j < 0 || j >= n || x + dx < 0 || x + dx >= w || seen[j] || power[j] < low) continue;
+            seen[j] = 1; queue[end++] = j;
+          }
+        }
+        if (top < high || end < 25 || end * (top / high) ** 1.5 < min) continue;
+        for (let q = 0; q < end; q++) out[queue[q]] = 100 + (power[queue[q]] / low - 1) * 200;
+      }
+      return { w, h, alpha: out };
+    }
+
+    // ─── しゃしんから ぬりえ ──────────────────────────────
+    const photoEl    = document.getElementById('photo-overlay');
+    const photoInput = document.getElementById('photo-input');
+    const amountEl   = document.getElementById('photo-amount');
+    const thickEl    = document.getElementById('photo-thick');
+    const preview    = document.getElementById('photo-preview');
+    let photo = null, photoKind = 'photo', photoTimer = 0;
+
+    function showLines() {
+      const l = findLines(photo, photoKind, +amountEl.value, +thickEl.value);
+      const img = new ImageData(l.w, l.h);
+      l.alpha.forEach((v, i) => { img.data[i * 4 + 3] = v; });
+      preview.width = l.w; preview.height = l.h;
+      preview.getContext('2d').putImageData(img, 0, 0);
+      document.querySelectorAll('[data-kind]').forEach(b => b.classList.toggle('selected', b.dataset.kind === photoKind));
+      document.getElementById('photo-thick-row').hidden = photoKind !== 'photo';
+    }
+
+    document.getElementById('photo-btn').addEventListener('click', () => { photoInput.value = ''; photoInput.click(); });
+    photoInput.addEventListener('change', async () => {
+      const file = photoInput.files[0];
+      if (!file) return;
+      showToast('せんを さがしているよ… 🔍');
+      const url = URL.createObjectURL(file);
+      try {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        await new Promise(ok => setTimeout(ok, 30));      // さきに通知を出す
+        photo = readPhoto(img);
+        photoKind = 'photo';
+        amountEl.value = 25; thickEl.value = 40;
+        showLines();
+        photoEl.hidden = false;
+        document.getElementById('toast').classList.remove('show');
+      } catch (e) {
+        console.error(e);
+        showToast('この しゃしんは つかえませんでした 😢');
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    });
+    for (const input of [amountEl, thickEl]) input.addEventListener('input', () => {
+      clearTimeout(photoTimer);
+      photoTimer = setTimeout(showLines, 60);
+    });
+    document.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { photoKind = b.dataset.kind; showLines(); }));
+
+    function closePhoto() {
+      clearTimeout(photoTimer);
+      photoEl.hidden = true;
+      photo = null;                    // 写真は残さない
+    }
+    document.getElementById('photo-cancel').addEventListener('click', closePhoto);
+    document.getElementById('photo-ok').addEventListener('click', () => {
+      clearTimeout(photoTimer);
+      showLines();
+      if (!blank) pushHistory(0, 0, canvas.width, canvas.height);     // 描きかけの絵に、もどすで戻れるようにする
+      redoHistory = [];
+      const k = PAPER_LONG / Math.max(preview.width, preview.height);
+      setPaper(Math.round(preview.width * k), Math.round(preview.height * k));
+      setLineArt(makeLineArt(preview, canvas.width, canvas.height));
+      blank = false;
+      activeId = null;
+      closePhoto();
+      setTool('bucket');
+      updateUndoBtn();
+      renderSidebar();
+      saveDraft();
+      showToast('ぬりたい ところを さわってね 🪣');
     });
 
     // ─── トースト ─────────────────────────────────────────
@@ -1795,7 +2066,10 @@
     });
 
     // ─── 初期化 ───────────────────────────────────────────
+    sidebar.style.transition = 'none';     // 開いた直後は、動きをつけずに決める
     setSidebar(!isMobile());
+    sidebar.offsetWidth;
+    sidebar.style.transition = '';
     updateUndoBtn();
     resizeCanvas();
     new ResizeObserver(resizeCanvas).observe(wrap);
